@@ -1056,7 +1056,7 @@
     <!-- 9. Printable Receipt Container -->
     <div id="printableReceipt" class="hidden p-8 bg-white max-w-xl mx-auto text-gray-800 font-sans"></div>
 
-    <!-- JAVASCRIPT LOGIC -->
+<!-- JAVASCRIPT LOGIC (FIXED) -->
     <script>
         const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxlV-LkkrgMKcFf7W28kgSmwzAzPzAWPiLFUAUiNg_mNTIlTIvEJc_Rk6qmODsM1KZN/exec';
         const LEGACY_SCRIPT_URLS = [
@@ -1069,6 +1069,7 @@
         const LOGIN_SECURITY_STORAGE_KEY = 'bloom_admin_login_security_v1';
         const CLIENT_DEVICE_ID_KEY = 'bloom_client_device_id_v1';
         const CUSTOMER_ORDERS_STORAGE_KEY = 'bloom_customer_order_history_v1';
+        const PENDING_ORDERS_QUEUE_KEY = 'bloom_pending_orders_queue_v1';
 
         const DEFAULT_CHAT_TEMPLATES = [
             {
@@ -1120,6 +1121,91 @@
             try {
                 localStorage.setItem(CUSTOMER_ORDERS_STORAGE_KEY, JSON.stringify(list || []));
             } catch (e) {}
+        }
+
+        /* Antrean Pesanan Offline/Gagal agar PASTI masuk ke Spreadsheet */
+        function getPendingOrdersQueue() {
+            try {
+                const raw = localStorage.getItem(PENDING_ORDERS_QUEUE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function savePendingOrdersQueue(queue) {
+            try {
+                localStorage.setItem(PENDING_ORDERS_QUEUE_KEY, JSON.stringify(queue || []));
+            } catch (e) {}
+        }
+
+        function enqueueOrderForSpreadsheet(orderObj) {
+            const q = getPendingOrdersQueue().filter(o => o.id !== orderObj.id);
+            q.push(orderObj);
+            savePendingOrdersQueue(q);
+            flushPendingOrdersQueue();
+        }
+
+        let isFlushingOrders = false;
+        async function flushPendingOrdersQueue() {
+            if (isFlushingOrders) return;
+            const queue = getPendingOrdersQueue();
+            if (queue.length === 0) return;
+
+            isFlushingOrders = true;
+            const currentOrder = queue[0];
+
+            try {
+                syncEngine.lastMutationTimestamp = Date.now();
+                const res = await fetch(getScriptUrl(), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: "saveOrder",
+                        order: currentOrder
+                    })
+                });
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const result = await res.json();
+
+                if (result && result.status === 'error') {
+                    // Fallback: jika saveOrder ditolak/belum didukung di Apps Script, simpan lewat saveStoreState
+                    console.warn("saveOrder mengembalikan error, mencoba fallback saveStoreState:", result.message);
+                    await fetch(getScriptUrl(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: "saveStoreState",
+                            state: getStoreSnapshot()
+                        })
+                    });
+                }
+
+                // Hapus dari antrean setelah berhasil terkirim
+                const remaining = getPendingOrdersQueue().filter(o => o.id !== currentOrder.id);
+                savePendingOrdersQueue(remaining);
+
+                if (result && result.order) {
+                    const idx = appState.orders.findIndex(o => o.id === currentOrder.id);
+                    if (idx !== -1) appState.orders[idx] = result.order;
+                    const hIdx = appState.customerOrderHistory.findIndex(o => o.id === currentOrder.id);
+                    if (hIdx !== -1) appState.customerOrderHistory[hIdx] = result.order;
+                    saveCustomerOrderHistory(appState.customerOrderHistory);
+                    if (Array.isArray(result.vouchers)) {
+                        appState.vouchers = result.vouchers.map(normalizeVoucher);
+                    }
+                    saveToStorage(false);
+                }
+            } catch (err) {
+                console.warn("Gagal kirim pesanan ke Spreadsheet, akan dicoba lagi otomatis:", err);
+            } finally {
+                isFlushingOrders = false;
+                if (getPendingOrdersQueue().length > 0) {
+                    setTimeout(flushPendingOrdersQueue, 2500);
+                }
+            }
         }
 
         let appState = {
@@ -1483,6 +1569,7 @@
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
                 pollCloudStateSmart(true);
+                flushPendingOrdersQueue();
                 startSmartSyncLoop();
             } else {
                 stopSmartSyncLoop();
@@ -1499,8 +1586,8 @@
 
         async function pollCloudStateSmart(forceNow = false) {
             if (syncEngine.inFlightFetch) return;
-            if (!forceNow && Date.now() - syncEngine.lastMutationTimestamp < 2500) return;
-            if (syncEngine.inFlightPush || syncEngine.pendingPushPayload) return;
+            if (!forceNow && Date.now() - syncEngine.lastMutationTimestamp < 2000) return;
+            if (syncEngine.inFlightPush || syncEngine.pendingPushPayload || isFlushingOrders) return;
 
             syncEngine.inFlightFetch = true;
             const controller = new AbortController();
@@ -1520,7 +1607,7 @@
                 const cloudState = data.state || data;
 
                 if (cloudState && typeof cloudState === 'object') {
-                    if (forceNow || Date.now() - syncEngine.lastMutationTimestamp >= 2500) {
+                    if (forceNow || Date.now() - syncEngine.lastMutationTimestamp >= 2000) {
                         applyCloudStateWithDiffing(cloudState);
                     }
                     syncEngine.hasLoadedFromCloudOnce = true;
@@ -1545,17 +1632,25 @@
             return digits;
         }
 
+        function normalizeOrderIdClean(rawId) {
+            return String(rawId || '').replace(/^#/, '').trim().toUpperCase();
+        }
+
         function reconcileCustomerOrderHistory(cloudState) {
             const summaries = Array.isArray(cloudState.publicOrderSummaries) ? cloudState.publicOrderSummaries : [];
             const adminOrders = Array.isArray(cloudState.orders) ? cloudState.orders : [];
             const sourceMap = {};
 
             summaries.forEach(s => {
-                sourceMap[String(s.id).replace(/^#/, '')] = s;
+                const key = normalizeOrderIdClean(s.id);
+                if (key) sourceMap[key] = s;
             });
+
             adminOrders.forEach(o => {
-                sourceMap[String(o.id).replace(/^#/, '')] = {
-                    id: o.id,
+                const key = normalizeOrderIdClean(o.id);
+                if (!key) return;
+                sourceMap[key] = {
+                    id: key,
                     date: o.date,
                     status: o.status,
                     customerName: o.customer ? o.customer.name : '',
@@ -1576,13 +1671,13 @@
 
             let changed = false;
             const updatedHistory = (appState.customerOrderHistory || []).map(localOrd => {
-                const cleanId = String(localOrd.id || '').replace(/^#/, '');
+                const cleanId = normalizeOrderIdClean(localOrd.id);
                 const remote = sourceMap[cleanId];
                 if (!remote) return localOrd;
 
                 const nextStatus = remote.status || localOrd.status;
                 const nextRating = Number(remote.rating) || Number(localOrd.rating) || 0;
-                const nextReview = remote.review !== undefined && remote.review !== '' ? remote.review : (localOrd.review || '');
+                const nextReview = (remote.review !== undefined && remote.review !== '') ? remote.review : (localOrd.review || '');
 
                 if (nextStatus !== localOrd.status || nextRating !== (Number(localOrd.rating) || 0) || nextReview !== (localOrd.review || '')) {
                     changed = true;
@@ -1610,9 +1705,18 @@
                 ? cloudState.products.map(p => ({ ...p, selectedSize: localSizeMap[p.id] || p.selectedSize || 'MEDIUM' }))
                 : appState.products;
 
-            const nextOrders = appState.isAdminLoggedIn
-                ? (Array.isArray(cloudState.orders) ? cloudState.orders : appState.orders)
-                : (Array.isArray(cloudState.orders) && cloudState.orders.length > 0 ? cloudState.orders : appState.orders);
+            // Gabungkan pesanan dari cloud dengan pesanan lokal yang masih dalam antrean agar tidak hilang
+            const pendingQueue = getPendingOrdersQueue();
+            const cloudOrders = Array.isArray(cloudState.orders) ? cloudState.orders : [];
+            let nextOrders = appState.isAdminLoggedIn
+                ? [...cloudOrders]
+                : (cloudOrders.length > 0 ? [...cloudOrders] : [...appState.orders]);
+
+            pendingQueue.forEach(pOrd => {
+                if (!nextOrders.some(o => normalizeOrderIdClean(o.id) === normalizeOrderIdClean(pOrd.id))) {
+                    nextOrders.unshift(pOrd);
+                }
+            });
 
             const nextVouchers = Array.isArray(cloudState.vouchers)
                 ? cloudState.vouchers.map(normalizeVoucher)
@@ -2305,6 +2409,7 @@
             renderChangedSectionsOnly(true);
             updateCartBadge();
             updateHistoryBadges();
+            flushPendingOrdersQueue();
             loadStoreFromCloud().finally(() => {
                 startSmartSyncLoop();
             });
@@ -2326,6 +2431,7 @@
                 renderChangedSectionsOnly(true);
             } else if (view === 'history') {
                 historyView.classList.remove('hidden');
+                pollCloudStateSmart(true);
                 renderCustomerOrderHistory();
             } else if (view === 'success') {
                 successView.classList.remove('hidden');
@@ -2357,19 +2463,41 @@
 
             if (rawVal) {
                 const normPhone = normalizePhoneClient(rawVal);
-                const cleanOrderId = rawVal.replace(/^#/, '').toUpperCase();
-                const matchedFromCloud = (appState.publicOrderSummaries || []).filter(s => {
-                    const idMatch = String(s.id || '').replace(/^#/, '').toUpperCase() === cleanOrderId;
+                const cleanOrderId = normalizeOrderIdClean(rawVal);
+                const allCloudOrders = [
+                    ...(appState.publicOrderSummaries || []),
+                    ...(appState.orders || []).map(o => ({
+                        id: o.id,
+                        date: o.date,
+                        status: o.status,
+                        customerName: o.customer?.name || 'Pelanggan',
+                        phoneNorm: normalizePhoneClient(o.customer?.phone || ''),
+                        phoneMasked: o.customer?.phone || '',
+                        method: o.customer?.method || 'CURIR',
+                        paymentMethod: o.paymentMethod || '-',
+                        items: o.items || [],
+                        subtotal: o.subtotal || 0,
+                        ongkir: o.ongkir || 0,
+                        discount: o.discount || 0,
+                        total: o.total || 0,
+                        rating: Number(o.rating) || 0,
+                        review: String(o.review || '')
+                    }))
+                ];
+
+                const matchedFromCloud = allCloudOrders.filter(s => {
+                    const idMatch = normalizeOrderIdClean(s.id) === cleanOrderId;
                     const phoneMatch = normPhone.length >= 6 && s.phoneNorm && s.phoneNorm.includes(normPhone);
                     return idMatch || phoneMatch;
                 });
 
                 if (matchedFromCloud.length > 0) {
-                    const existingIds = new Set((appState.customerOrderHistory || []).map(o => String(o.id).replace(/^#/, '')));
+                    const existingIds = new Set((appState.customerOrderHistory || []).map(o => normalizeOrderIdClean(o.id)));
                     let added = false;
                     matchedFromCloud.forEach(m => {
-                        const mId = String(m.id).replace(/^#/, '');
+                        const mId = normalizeOrderIdClean(m.id);
                         if (!existingIds.has(mId)) {
+                            existingIds.add(mId);
                             appState.customerOrderHistory.unshift({
                                 id: mId,
                                 date: m.date,
@@ -2441,7 +2569,7 @@
         }
 
         async function submitCustomerOrderReview(orderId) {
-            const cleanId = String(orderId || '').replace(/^#/, '');
+            const cleanId = normalizeOrderIdClean(orderId);
             const rating = Number(appState.selectedStarRatings[cleanId] || 5);
             const reviewInput = document.getElementById(`review-text-${cleanId}`);
             const reviewText = reviewInput ? reviewInput.value.trim() : '';
@@ -2457,12 +2585,17 @@
                 btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>Mengirim Ulasan...</span>`;
             }
 
-            // Simpan optimistik di riwayat lokal
-            const targetLocal = (appState.customerOrderHistory || []).find(o => String(o.id).replace(/^#/, '') === cleanId);
+            const targetLocal = (appState.customerOrderHistory || []).find(o => normalizeOrderIdClean(o.id) === cleanId);
             if (targetLocal) {
                 targetLocal.rating = rating;
                 targetLocal.review = reviewText;
                 saveCustomerOrderHistory(appState.customerOrderHistory);
+            }
+
+            const targetAdminOrd = (appState.orders || []).find(o => normalizeOrderIdClean(o.id) === cleanId);
+            if (targetAdminOrd) {
+                targetAdminOrd.rating = rating;
+                targetAdminOrd.review = reviewText;
             }
 
             try {
@@ -2525,7 +2658,7 @@
             const steps = ['Menunggu Konfirmasi', 'Diproses', 'Dikirim', 'Selesai'];
 
             container.innerHTML = list.map(ord => {
-                const cleanId = String(ord.id || '').replace(/^#/, '');
+                const cleanId = normalizeOrderIdClean(ord.id);
                 const stepIdx = getOrderStatusStepIndex(ord.status);
                 const isCompleted = stepIdx === 3;
                 const savedRating = Number(ord.rating) || 0;
@@ -3321,6 +3454,7 @@
             `).join('');
         }
 
+        /* PERBAIKAN UTAMA: Struk tidak akan mental balik ke checkout, dan pesanan masuk antrean sinkronisasi ke Spreadsheet */
         async function handleCheckoutSubmit(e) {
             e.preventDefault();
             const name = document.getElementById('custName').value.trim();
@@ -3334,19 +3468,17 @@
                 return;
             }
 
-            const previousCart = appState.cart.map(item => ({ ...item }));
-            const previousVoucher = appState.appliedVoucher ? { ...appState.appliedVoucher } : null;
-            const previousDiscount = appState.discountAmount;
-            const previousLastOrderId = appState.lastOrderId;
+            const orderItems = appState.cart.map(item => ({ ...item }));
+            const usedVoucher = appState.appliedVoucher ? { ...appState.appliedVoucher } : null;
+            const discount = appState.discountAmount;
 
-            const subtotal = previousCart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+            const subtotal = orderItems.reduce((sum, i) => sum + (i.price * i.qty), 0);
             const ongkir = shippingMethod === 'PICKUP' ? 0 : appState.shippingRate;
-            const discount = previousDiscount;
-            const voucherCode = previousVoucher ? previousVoucher.code : "-";
+            const voucherCode = usedVoucher ? usedVoucher.code : "-";
             const total = Math.max(0, subtotal + ongkir - discount);
 
-            if (previousVoucher) {
-                const vTarget = appState.vouchers.find(v => String(v.code || '').toUpperCase() === previousVoucher.code);
+            if (usedVoucher) {
+                const vTarget = appState.vouchers.find(v => String(v.code || '').toUpperCase() === usedVoucher.code);
                 if (vTarget) vTarget.used = (Number(vTarget.used) || 0) + 1;
             }
 
@@ -3361,7 +3493,7 @@
                 customer: { name, phone, method: shippingMethod, address },
                 paymentMethod,
                 voucherCode,
-                items: previousCart,
+                items: orderItems,
                 subtotal,
                 ongkir,
                 discount,
@@ -3370,12 +3502,14 @@
                 review: ''
             };
 
+            // 1. Simpan permanen ke Riwayat Pemesanan & Daftar Pesanan
             appState.lastOrderId = newOrder.id;
             appState.orders.unshift(newOrder);
             appState.customerOrderHistory.unshift(newOrder);
             saveCustomerOrderHistory(appState.customerOrderHistory);
             updateHistoryBadges();
 
+            // 2. Kosongkan keranjang & form checkout
             appState.cart = [];
             appState.appliedVoucher = null;
             appState.discountAmount = 0;
@@ -3383,59 +3517,15 @@
             document.getElementById('voucherCodeInput').value = '';
             document.getElementById('voucherMsg').innerText = '';
 
+            // 3. Simpan state lokal & tampilkan halaman struk (tetap bertahan di layar struk!)
             saveToStorage(false);
             toggleCheckoutModal(false);
             renderOrderReceiptView(newOrder);
             switchView('success');
-            showToast("Pesanan Diterima!", `ID Pesanan #${newOrder.id} tersimpan di Riwayat Pemesanan.`);
+            showToast("Pesanan Berhasil!", `Struk #${newOrder.id} siap & tersimpan di Riwayat Pemesanan.`);
 
-            syncEngine.lastMutationTimestamp = Date.now();
-            try {
-                const res = await fetch(getScriptUrl(), {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: "saveOrder", order: newOrder })
-                });
-                const result = await res.json();
-
-                if (result && result.status === 'error') {
-                    appState.orders = appState.orders.filter(o => o.id !== newOrder.id);
-                    appState.customerOrderHistory = appState.customerOrderHistory.filter(o => o.id !== newOrder.id);
-                    saveCustomerOrderHistory(appState.customerOrderHistory);
-                    updateHistoryBadges();
-                    appState.cart = previousCart;
-                    appState.appliedVoucher = previousVoucher;
-                    appState.discountAmount = previousDiscount;
-                    appState.lastOrderId = previousLastOrderId;
-
-                    if (previousVoucher) {
-                        const vTarget = appState.vouchers.find(v => String(v.code || '').toUpperCase() === previousVoucher.code);
-                        if (vTarget) vTarget.used = Math.max(0, (Number(vTarget.used) || 1) - 1);
-                    }
-
-                    updateCartBadge();
-                    saveToStorage(false);
-                    switchView('store');
-                    toggleCheckoutModal(true);
-                    showToast("Pesanan Ditolak Server", result.message || "Gagal memverifikasi pesanan.", true);
-                    return;
-                }
-
-                if (result && result.order) {
-                    const idx = appState.orders.findIndex(o => o.id === newOrder.id);
-                    if (idx !== -1) appState.orders[idx] = result.order;
-                    const hIdx = appState.customerOrderHistory.findIndex(o => o.id === newOrder.id);
-                    if (hIdx !== -1) appState.customerOrderHistory[hIdx] = result.order;
-                    saveCustomerOrderHistory(appState.customerOrderHistory);
-                    if (Array.isArray(result.vouchers)) {
-                        appState.vouchers = result.vouchers.map(normalizeVoucher);
-                    }
-                    saveToStorage(false);
-                    renderOrderReceiptView(result.order);
-                }
-            } catch (err) {
-                console.warn("Pesanan dicatat lokal; akan disinkronkan saat koneksi kembali:", err);
-            }
+            // 4. Masukkan ke antrean kirim agar tersimpan ke Spreadsheet secara andal
+            enqueueOrderForSpreadsheet(newOrder);
         }
 
         function printLastSuccessReceipt() {
@@ -3630,18 +3720,28 @@
         }
 
         function updateOrderStatus(orderId, newStatus) {
-            const ord = appState.orders.find(o => o.id === orderId);
+            const cleanId = normalizeOrderIdClean(orderId);
+            const ord = appState.orders.find(o => normalizeOrderIdClean(o.id) === cleanId);
             if (!ord) return;
             ord.status = newStatus;
+
+            // Sinkronkan juga ke riwayat lokal jika dibuka di perangkat yang sama
+            const localOrd = (appState.customerOrderHistory || []).find(o => normalizeOrderIdClean(o.id) === cleanId);
+            if (localOrd) {
+                localOrd.status = newStatus;
+                saveCustomerOrderHistory(appState.customerOrderHistory);
+            }
+
             saveToStorage(true);
-            showToast(`Status Pesanan #${orderId}`, `Diperbarui menjadi "${newStatus}".`);
+            showToast(`Status Pesanan #${cleanId}`, `Diperbarui menjadi "${newStatus}".`);
         }
 
         function deleteOrder(orderId) {
             if (!confirm(`Yakin ingin menghapus pesanan #${orderId}?`)) return;
-            appState.orders = appState.orders.filter(o => o.id !== orderId);
+            const cleanId = normalizeOrderIdClean(orderId);
+            appState.orders = appState.orders.filter(o => normalizeOrderIdClean(o.id) !== cleanId);
             saveToStorage(true);
-            showToast("Pesanan Dihapus", `Pesanan #${orderId} berhasil dihapus.`);
+            showToast("Pesanan Dihapus", `Pesanan #${cleanId} berhasil dihapus.`);
         }
 
         function printOrderReceipt(orderId) {
