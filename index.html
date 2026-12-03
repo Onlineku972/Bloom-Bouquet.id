@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bloom & Bouquet — Eksklusif & Segar Setiap Hari</title>
+ 
     <link rel="icon" type="image/png" href="./logo.png" />
     <link rel="apple-touch-icon" href="./logo.png" />
+   
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         window.tailwind = window.tailwind || {};
@@ -42,11 +44,11 @@
             #printableReceipt { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
         }
         @keyframes slideInUp {
-            from { opacity: 0; transform: translateY(1rem); }
+            from { opacity: 0; transform: translateY(0.75rem); }
             to { opacity: 1; transform: translateY(0); }
         }
         .animate-toast {
-            animation: slideInUp 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation: slideInUp 0.15s ease-out forwards;
         }
         @keyframes spinSlow {
             from { transform: rotate(0deg); }
@@ -62,13 +64,13 @@
 <body class="bg-gray-50 text-gray-800 antialiased min-h-screen flex flex-col justify-between">
 
     <!-- TOAST NOTIFICATION -->
-    <div id="toastNotification" class="fixed bottom-6 right-6 z-50 hidden items-center space-x-3 bg-gray-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-gray-800 animate-toast">
-        <div id="toastIconBox" class="w-7 h-7 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-xs shadow">
+    <div id="toastNotification" class="fixed bottom-6 right-6 z-50 hidden items-center space-x-3 bg-gray-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-gray-800 animate-toast max-w-md">
+        <div id="toastIconBox" class="w-7 h-7 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-xs shadow flex-shrink-0">
             <i class="fa-solid fa-check"></i>
         </div>
         <div>
             <p id="toastTitle" class="text-xs font-bold text-white">Berhasil!</p>
-            <p id="toastSubtitle" class="text-[11px] text-gray-300">Tersimpan.</p>
+            <p id="toastSubtitle" class="text-[11px] text-gray-300 leading-snug">Tersimpan.</p>
         </div>
     </div>
 
@@ -413,7 +415,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-lg font-bold text-gray-900">Daftar Pesanan Masuk</h3>
-                        <p class="text-xs text-gray-500">Pesanan, rating bintang, ulasan & bukti foto tersimpan di Spreadsheet & Google Drive.</p>
+                        <p class="text-xs text-gray-500">Konfirmasi status instan 1 detik & pantau ulasan + bukti foto.</p>
                     </div>
                     <button type="button" onclick="pollCloudStateSmart(true)" class="w-10 h-10 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl transition flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrows-rotate animate-spin-slow"></i></button>
                 </div>
@@ -607,7 +609,7 @@
                             <input type="text" id="settingDriveFolderId" class="flex-1 px-4 py-3 rounded-2xl border border-gray-200 text-sm text-gray-700 bg-white">
                             <button type="button" onclick="saveDriveFolderId()" class="px-6 py-3 bg-[#059669] hover:bg-[#047857] text-white font-semibold rounded-2xl text-sm transition shadow-sm whitespace-nowrap cursor-pointer">Simpan Folder</button>
                         </div>
-                        <p class="text-xs text-gray-500 mt-2">Bukti foto ulasan otomatis masuk ke folder <b>1r2KMHmG2RWg4zrWg2ymJlsJ82MHOpBQi</b> & tampil di web.</p>
+                        <p class="text-xs text-gray-500 mt-2">Bukti foto ulasan otomatis dikompresi &amp; masuk ke folder <b>1r2KMHmG2RWg4zrWg2ymJlsJ82MHOpBQi</b> + tersimpan ke Spreadsheet.</p>
                     </div>
 
                     <hr class="border-gray-100">
@@ -893,13 +895,13 @@
     <!-- PRINTABLE RECEIPT -->
     <div id="printableReceipt" class="hidden p-8 bg-white max-w-xl mx-auto text-gray-800 font-sans"></div>
 
-    <!-- JAVASCRIPT LOGIC (100% CLOUD SPREADSHEET & GOOGLE DRIVE SYNC) -->
+    <!-- JAVASCRIPT LOGIC -->
     <script>
-        const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzrsJYMu0STnF5qT9GlhQTW8gX0qBdNCKOTZ7SXgNbdjbK8P0V6-ENRrUe3x0lI6lcF/exec';
+        const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz8RmVf0a0nr9tOn2fH0L5mGGhjk67YCxGUjbYbC3bEHeL6cbIARib8jCu704e6IG-y/exec';
         const DEFAULT_DRIVE_FOLDER_ID = '1r2KMHmG2RWg4zrWg2ymJlsJ82MHOpBQi';
         const MAX_LOGIN_ATTEMPTS = 3;
         const LOGIN_LOCK_DURATION_MS = 5 * 60 * 1000;
-        const sessionClientId = 'dev_' + Math.random().toString(36).slice(2, 12) + '_' + Date.now();
+        const sessionClientId = 'dev_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
 
         const DEFAULT_VERIFIED_TESTIMONIALS = [
             { id: 'SAMPLE-1', rating: 5, category: 'Buket Wisuda', review: 'Bunganya masih sangat segar saat sampai, wrapping-nya rapi dan elegan sekali.', customerName: 'Nadia Putri', date: '28 Nov 2026', reviewPhoto: '' },
@@ -947,14 +949,37 @@
 
         let loginCountdownInterval = null;
         const syncEngine = {
-            pollIntervalMs: 2000,
+            pollIntervalMs: 1200,
             timerId: null,
             inFlightFetch: false,
-            inFlightPush: false,
             lastMutationTimestamp: 0,
             lastServerVersion: '',
             hashes: {}
         };
+
+        async function postToScriptFast(payload, retries = 1) {
+            let lastErr = null;
+            for (let attempt = 0; attempt <= retries; attempt++) {
+                try {
+                    const res = await fetch(appState.scriptUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    if (data && data.status === 'error' && String(data.message || '').includes('sibuk') && attempt < retries) {
+                        await new Promise(r => setTimeout(r, 350));
+                        continue;
+                    }
+                    return data;
+                } catch (err) {
+                    lastErr = err;
+                    if (attempt < retries) await new Promise(r => setTimeout(r, 350));
+                }
+            }
+            throw lastErr || new Error('Koneksi terputus.');
+        }
 
         function computeDiffHash(obj) {
             try { return JSON.stringify(obj); } catch (e) { return String(Date.now()); }
@@ -977,9 +1002,9 @@
             if (!url) return "";
             if (url.startsWith('data:image')) return url;
             const m1 = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-            if (m1 && m1[1]) return `https://lh3.googleusercontent.com/d/${m1[1]}=s1200`;
+            if (m1 && m1[1]) return `https://lh3.googleusercontent.com/d/${m1[1]}=s1000`;
             const m2 = url.match(/drive\.google\.com\/(?:open|uc)\?.*id=([a-zA-Z0-9_-]+)/);
-            if (m2 && m2[1]) return `https://lh3.googleusercontent.com/d/${m2[1]}=s1200`;
+            if (m2 && m2[1]) return `https://lh3.googleusercontent.com/d/${m2[1]}=s1000`;
             return url;
         }
 
@@ -1019,10 +1044,10 @@
             document.getElementById('toastTitle').innerText = title;
             document.getElementById('toastSubtitle').innerText = subtitle || '';
             if (isWarning) {
-                iconBox.className = "w-7 h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xs shadow";
+                iconBox.className = "w-7 h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xs shadow flex-shrink-0";
                 iconBox.innerHTML = `<i class="fa-solid fa-exclamation"></i>`;
             } else {
-                iconBox.className = "w-7 h-7 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-xs shadow";
+                iconBox.className = "w-7 h-7 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-xs shadow flex-shrink-0";
                 iconBox.innerHTML = `<i class="fa-solid fa-check"></i>`;
             }
             toast.classList.remove('hidden');
@@ -1031,38 +1056,28 @@
             toastTimeout = setTimeout(() => {
                 toast.classList.add('hidden');
                 toast.classList.remove('flex');
-            }, 3000);
+            }, 3200);
         }
 
         function setConnectionStatus(statusType, msg) {
             const el = document.getElementById('connectionStatusText');
             if (!el) return;
-            if (statusType === 'connected') {
-                el.className = "font-bold text-emerald-600";
-                el.innerText = msg || "Terhubung";
-            } else if (statusType === 'connecting') {
-                el.className = "font-bold text-amber-600";
-                el.innerText = msg || "Menghubungkan...";
-            } else {
-                el.className = "font-bold text-red-600";
-                el.innerText = msg || "Menyambung ulang...";
-            }
+            el.className = statusType === 'connected' ? "font-bold text-emerald-600" : "font-bold text-amber-600";
+            el.innerText = msg;
         }
 
         function updateLiveSyncIndicator(state) {
             const pill = document.getElementById('liveSyncPill');
             const icon = document.getElementById('liveSyncIcon');
             if (!pill || !icon) return;
-            if (state === 'active') {
-                pill.className = "w-9 h-9 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-700 flex items-center justify-center transition cursor-pointer";
-                icon.className = "fa-solid fa-arrows-rotate text-xs animate-spin-slow";
-            } else {
-                pill.className = "w-9 h-9 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center transition cursor-pointer";
-                icon.className = "fa-solid fa-arrows-rotate text-xs animate-spin";
-            }
+            pill.className = state === 'active'
+                ? "w-9 h-9 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-700 flex items-center justify-center transition cursor-pointer"
+                : "w-9 h-9 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center transition cursor-pointer";
+            icon.className = state === 'active'
+                ? "fa-solid fa-arrows-rotate text-xs animate-spin-slow"
+                : "fa-solid fa-arrows-rotate text-xs animate-spin";
         }
 
-        /* LIGHTBOX BUKTI FOTO */
         function openPhotoLightbox(photoUrl, captionText) {
             const modal = document.getElementById('photoLightboxModal');
             const img = document.getElementById('photoLightboxImg');
@@ -1078,7 +1093,6 @@
             if (modal) modal.classList.add('hidden');
         }
 
-        /* MENU GARIS TIGA */
         function toggleTopNavMenu(forceState) {
             const dropdown = document.getElementById('topNavDropdown');
             if (!dropdown) return;
@@ -1153,7 +1167,9 @@
             }
         }
 
-        /* CLOUD SYNC */
+        /* =========================================================================
+           REALTIME POLLING CEPAT (1.2 DETIK)
+           ========================================================================= */
         function buildGetStateUrl(forceFull = false) {
             const tokenParam = appState.isAdminLoggedIn && appState.adminToken ? `&adminToken=${encodeURIComponent(appState.adminToken)}` : '';
             const verParam = (!forceFull && syncEngine.lastServerVersion) ? `&v=${encodeURIComponent(syncEngine.lastServerVersion)}` : '';
@@ -1161,8 +1177,8 @@
         }
 
         async function pollCloudStateSmart(forceNow = false) {
-            if (syncEngine.inFlightFetch || syncEngine.inFlightPush) return;
-            if (!forceNow && Date.now() - syncEngine.lastMutationTimestamp < 2000) return;
+            if (syncEngine.inFlightFetch) return;
+            if (!forceNow && Date.now() - syncEngine.lastMutationTimestamp < 1200) return;
             syncEngine.inFlightFetch = true;
             if (forceNow) updateLiveSyncIndicator('syncing');
 
@@ -1173,14 +1189,14 @@
 
                 if (data.status === 'unchanged') {
                     updateLiveSyncIndicator('active');
-                    setConnectionStatus('connected', 'Terhubung ke Google Spreadsheet');
+                    setConnectionStatus('connected', 'Terhubung (Realtime)');
                     return;
                 }
                 if (data.version) syncEngine.lastServerVersion = String(data.version);
                 if (data.state) {
                     applyCloudStateWithDiffing(data.state);
                     updateLiveSyncIndicator('active');
-                    setConnectionStatus('connected', 'Terhubung ke Google Spreadsheet');
+                    setConnectionStatus('connected', 'Terhubung (Realtime)');
                 }
             } catch (err) {
                 setConnectionStatus('error', 'Menyambung ulang...');
@@ -1277,12 +1293,7 @@
             syncEngine.lastMutationTimestamp = Date.now();
             updateLiveSyncIndicator('syncing');
             try {
-                const res = await fetch(appState.scriptUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ ...payload, adminToken: appState.adminToken || '' })
-                });
-                const result = await res.json();
+                const result = await postToScriptFast({ ...payload, adminToken: appState.adminToken || '' });
                 if (result && result.status === 'success') {
                     if (result.version) syncEngine.lastServerVersion = String(result.version);
                     updateLiveSyncIndicator('active');
@@ -1303,7 +1314,6 @@
             }, syncEngine.pollIntervalMs);
         }
 
-        /* IDENTITAS TOKO */
         function syncStoreIdentity() {
             document.getElementById('headerStoreName').innerText = appState.storeName;
             document.getElementById('headerStoreSlogan').innerText = appState.storeSlogan;
@@ -1324,10 +1334,7 @@
                 heroPill.innerText = isClosed ? "Tutup" : "Buka";
                 heroPill.className = isClosed ? "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-600 text-white shadow" : "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500 text-white shadow";
             }
-            if (closedBanner) {
-                if (isClosed) closedBanner.classList.remove('hidden');
-                else closedBanner.classList.add('hidden');
-            }
+            if (closedBanner) closedBanner.classList.toggle('hidden', !isClosed);
 
             const logoUrl = normalizeImageUrl(appState.storeLogo);
             const isValidImg = logoUrl && (logoUrl.startsWith('http://') || logoUrl.startsWith('https://') || logoUrl.startsWith('data:image'));
@@ -1377,10 +1384,7 @@
                 hasDetail = true;
             } else addrRow.classList.add('hidden');
 
-            if (detailsBox) {
-                if (hasDetail) detailsBox.classList.remove('hidden');
-                else detailsBox.classList.add('hidden');
-            }
+            if (detailsBox) detailsBox.classList.toggle('hidden', !hasDetail);
         }
 
         function syncAdminInputs() {
@@ -1398,7 +1402,6 @@
             document.getElementById('settingDriveFolderId').value = appState.driveFolderId || DEFAULT_DRIVE_FOLDER_ID;
         }
 
-        /* NAVIGASI VIEW */
         function switchView(view) {
             ['storeView', 'historyView', 'successView', 'adminView'].forEach(id => {
                 document.getElementById(id).classList.add('hidden');
@@ -1408,21 +1411,23 @@
                 renderChangedSectionsOnly(true);
             } else if (view === 'history') {
                 document.getElementById('historyView').classList.remove('hidden');
-                pollCloudStateSmart(true);
                 renderCustomerOrderHistory();
+                pollCloudStateSmart(true);
             } else if (view === 'success') {
                 document.getElementById('successView').classList.remove('hidden');
             } else if (view === 'admin') {
                 if (!appState.isAdminLoggedIn) { toggleAdminLoginModal(true); return; }
                 document.getElementById('adminView').classList.remove('hidden');
-                pollCloudStateSmart(true);
                 renderChangedSectionsOnly(true);
+                pollCloudStateSmart(true);
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        /* KOMPRESI FOTO OTOMATIS & UPLOAD DRIVE */
-        function compressImageClientSide(file, maxDimension = 800, quality = 0.72) {
+        /* =========================================================================
+           KOMPRESI FOTO OTOMATIS SUPER RINGAN (560px, 0.58) & UPLOAD DRIVE
+           ========================================================================= */
+        function compressImageClientSide(file, maxDimension = 560, quality = 0.58) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = (ev) => {
@@ -1441,7 +1446,7 @@
                         ctx.drawImage(img, 0, 0, w, h);
                         const dataUrl = canvas.toDataURL('image/jpeg', quality);
                         const base64 = dataUrl.split(',')[1];
-                        const sizeKb = Math.round((base64.length * 3) / 4 / 1024);
+                        const sizeKb = Math.max(1, Math.round((base64.length * 3) / 4 / 1024));
                         resolve({ dataUrl, base64, mimeType: 'image/jpeg', sizeKb });
                     };
                     img.onerror = () => reject(new Error("Gagal membaca gambar."));
@@ -1459,27 +1464,21 @@
             const labelEl = document.getElementById(labelElementId);
             const orig = labelEl ? labelEl.innerText : 'Upload';
             try {
-                if (labelEl) labelEl.innerText = 'Kompresi...';
-                const compressed = await compressImageClientSide(file, 800, 0.72);
-                if (labelEl) labelEl.innerText = 'Upload Drive...';
-                showToast(`Foto Dikompresi (${compressed.sizeKb} KB)`, "Mengunggah ke Google Drive...");
+                if (labelEl) labelEl.innerText = 'Kompres...';
+                const compressed = await compressImageClientSide(file, 560, 0.58);
+                if (labelEl) labelEl.innerText = 'Upload...';
 
-                const res = await fetch(appState.scriptUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: 'uploadImage',
-                        adminToken: appState.adminToken || '',
-                        folderId: appState.driveFolderId || DEFAULT_DRIVE_FOLDER_ID,
-                        fileName: `bloom_${Date.now()}.jpg`,
-                        mimeType: compressed.mimeType,
-                        base64: compressed.base64
-                    })
+                const data = await postToScriptFast({
+                    action: 'uploadImage',
+                    adminToken: appState.adminToken || '',
+                    folderId: appState.driveFolderId || DEFAULT_DRIVE_FOLDER_ID,
+                    fileName: `bloom_${Date.now()}.jpg`,
+                    mimeType: compressed.mimeType,
+                    base64: compressed.base64
                 });
-                const data = await res.json();
                 if (data.status === 'success' && data.url) {
                     if (inputEl) inputEl.value = data.url;
-                    showToast("Tersimpan di Drive!", `URL publik siap (${compressed.sizeKb} KB).`);
+                    showToast(`Foto Terupload (${compressed.sizeKb} KB)`, "Link siap disimpan ke Spreadsheet.");
                 } else throw new Error(data.message || 'Gagal upload');
             } catch (err) {
                 showToast("Upload Gagal", err.message, true);
@@ -1498,37 +1497,32 @@
             const previewImg = document.getElementById(`review-photo-preview-img-${cleanId}`);
 
             try {
-                if (labelEl) labelEl.innerText = 'Mengompresi...';
-                const compressed = await compressImageClientSide(file, 800, 0.72);
+                if (labelEl) labelEl.innerText = 'Kompres...';
+                const compressed = await compressImageClientSide(file, 560, 0.58);
                 appState.reviewPhotoUrls[cleanId] = compressed.dataUrl;
                 appState.reviewPhotoBase64Map[cleanId] = compressed.base64;
                 if (previewImg) previewImg.src = compressed.dataUrl;
                 if (previewBox) previewBox.classList.remove('hidden');
 
-                if (labelEl) labelEl.innerText = 'Upload Drive...';
-                showToast(`Foto Dikompresi (${compressed.sizeKb} KB)`, "Mengunggah ke folder Google Drive...");
-
-                const res = await fetch(appState.scriptUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: 'uploadReviewPhoto',
-                        orderId: cleanId,
-                        folderId: DEFAULT_DRIVE_FOLDER_ID,
-                        fileName: `Bukti_${cleanId}_${Date.now()}.jpg`,
-                        mimeType: compressed.mimeType,
-                        base64: compressed.base64
-                    })
+                if (labelEl) labelEl.innerText = 'Kirim ke Drive...';
+                const data = await postToScriptFast({
+                    action: 'uploadReviewPhoto',
+                    orderId: cleanId,
+                    folderId: DEFAULT_DRIVE_FOLDER_ID,
+                    fileName: `Bukti_${cleanId}_${Date.now()}.jpg`,
+                    mimeType: compressed.mimeType,
+                    base64: compressed.base64
                 });
-                const data = await res.json();
                 if (data.status === 'success' && data.url) {
                     appState.reviewPhotoUrls[cleanId] = data.url;
                     delete appState.reviewPhotoBase64Map[cleanId];
                     if (previewImg) previewImg.src = data.url;
-                    showToast("Bukti Foto Terunggah!", "Foto tersimpan di Google Drive.");
+                    showToast(`Bukti Foto Terupload (${compressed.sizeKb} KB)`, "Klik Kirim Rating, Ulasan & Foto untuk simpan link ke Spreadsheet.");
+                } else {
+                    throw new Error(data.message || 'Gagal upload ke Drive');
                 }
             } catch (err) {
-                showToast("Siap Dikirim", "Foto akan dikirim saat tombol Kirim Ulasan ditekan.");
+                showToast("Info Foto", err.message || "Foto terkompresi, akan dikirim saat klik Kirim.", true);
             } finally {
                 if (labelEl) labelEl.innerText = 'Ganti Bukti Foto';
                 event.target.value = '';
@@ -1545,7 +1539,7 @@
             if (lbl) lbl.innerText = 'Tambah Bukti Foto';
         }
 
-        /* KATALOG, VOUCHER, KERANJANG & CHECKOUT */
+        /* KATALOG, VOUCHER, KERANJANG & CHECKOUT INSTAN */
         function filterCategory(cat) {
             appState.activeCategory = cat;
             document.querySelectorAll('.filter-btn').forEach(btn => {
@@ -1584,11 +1578,7 @@
 
         function copyVoucherCode(code) {
             const ta = document.createElement("textarea");
-            document.body.appendChild(ta);
-            ta.value = code;
-            ta.select();
-            document.execCommand("copy");
-            document.body.removeChild(ta);
+            document.body.appendChild(ta); ta.value = code; ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
             showToast(`Kode voucher "${code}" disalin!`, "Gunakan saat checkout.");
         }
 
@@ -1684,12 +1674,10 @@
             if (appState.cart.length === 0) {
                 container.innerHTML = `<div class="text-center py-12 text-gray-400"><i class="fa-solid fa-bag-shopping text-4xl mb-3 opacity-30"></i><p class="text-sm font-medium">Keranjang belanja masih kosong.</p></div>`;
                 subtotalEl.innerText = 'Rp 0';
-                btn.disabled = true;
-                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                btn.disabled = true; btn.classList.add('opacity-50', 'cursor-not-allowed');
                 return;
             }
-            btn.disabled = false;
-            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            btn.disabled = false; btn.classList.remove('opacity-50', 'cursor-not-allowed');
             let subtotal = 0;
             container.innerHTML = appState.cart.map((item, idx) => {
                 subtotal += item.price * item.qty;
@@ -1749,8 +1737,7 @@
 
             if (!isCourier && (appState.codActive || hasCod)) {
                 const opt = document.createElement('option');
-                opt.value = "COD";
-                opt.innerText = "COD — Bayar di Tempat";
+                opt.value = "COD"; opt.innerText = "COD — Bayar di Tempat";
                 opt.setAttribute('data-instruction', "Pembayaran dilakukan saat pesanan diterima.");
                 paySelect.appendChild(opt);
             }
@@ -1769,13 +1756,11 @@
                 if (isCourier && pm.name.toUpperCase().includes('COD')) return;
                 const opt = document.createElement('option');
                 const label = pm.accountNumber ? `${pm.name} (${pm.bankName || ''}) — ${pm.accountNumber}` : pm.name;
-                opt.value = label;
-                opt.innerText = label;
+                opt.value = label; opt.innerText = label;
                 opt.setAttribute('data-account', pm.accountNumber || '');
                 opt.setAttribute('data-instruction', pm.instruction || '');
                 paySelect.appendChild(opt);
             });
-
             handlePaymentMethodChange();
             updateCheckoutSummary();
         }
@@ -1809,24 +1794,20 @@
             const subtotal = appState.cart.reduce((s, i) => s + i.price * i.qty, 0);
             const raw = (appState.vouchers || []).find(v => String(v.code || '').toUpperCase() === code);
             if (!raw) {
-                msg.className = "text-xs mt-1 text-red-500 font-medium";
-                msg.innerText = "Kode voucher tidak valid.";
+                msg.className = "text-xs mt-1 text-red-500 font-medium"; msg.innerText = "Kode voucher tidak valid.";
                 appState.appliedVoucher = null; appState.discountAmount = 0;
             } else {
                 const v = normalizeVoucher(raw);
                 if (v.quota > 0 && v.used >= v.quota) {
-                    msg.className = "text-xs mt-1 text-red-500 font-medium";
-                    msg.innerText = "Kuota voucher habis.";
+                    msg.className = "text-xs mt-1 text-red-500 font-medium"; msg.innerText = "Kuota voucher habis.";
                     appState.appliedVoucher = null; appState.discountAmount = 0;
                 } else if (subtotal < v.min) {
-                    msg.className = "text-xs mt-1 text-red-500 font-medium";
-                    msg.innerText = `Minimal belanja ${formatRupiah(v.min)}.`;
+                    msg.className = "text-xs mt-1 text-red-500 font-medium"; msg.innerText = `Minimal belanja ${formatRupiah(v.min)}.`;
                     appState.appliedVoucher = null; appState.discountAmount = 0;
                 } else {
                     appState.appliedVoucher = v;
                     appState.discountAmount = v.type === 'nominal' ? Math.min(subtotal, v.discount) : Math.round((subtotal * v.discount) / 100);
-                    msg.className = "text-xs mt-1 text-emerald-600 font-medium";
-                    msg.innerText = `Voucher aktif! Diskon ${formatVoucherDiscountLabel(v)}.`;
+                    msg.className = "text-xs mt-1 text-emerald-600 font-medium"; msg.innerText = `Voucher aktif! Diskon ${formatVoucherDiscountLabel(v)}.`;
                 }
             }
             updateCheckoutSummary();
@@ -1874,41 +1855,39 @@
             };
 
             btn.disabled = true;
-            btn.innerText = "Menyimpan ke Spreadsheet...";
+            btn.innerText = "Menyimpan...";
+            syncEngine.lastMutationTimestamp = Date.now();
+
+            appState.lastOrderId = orderId;
+            appState.orders.unshift(newOrder);
+            appState.publicOrderSummaries.unshift({
+                ...newOrder,
+                customerName: newOrder.customer.name,
+                phoneNorm: normalizePhoneClient(newOrder.customer.phone),
+                method: newOrder.customer.method
+            });
+            appState.cart = [];
+            appState.appliedVoucher = null;
+            appState.discountAmount = 0;
+
+            updateCartBadge();
+            updateHistoryBadges();
+            toggleCheckoutModal(false);
+            renderOrderReceiptView(newOrder);
+            switchView('success');
+            btn.disabled = false;
+            btn.innerText = "Pesan Sekarang";
 
             try {
-                const res = await fetch(appState.scriptUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'saveOrder', order: newOrder })
-                });
-                const result = await res.json();
-                if (result.status !== 'success') throw new Error(result.message || 'Gagal menyimpan pesanan');
-
-                appState.lastOrderId = orderId;
-                appState.orders.unshift(newOrder);
-                appState.publicOrderSummaries.unshift({
-                    ...newOrder,
-                    customerName: newOrder.customer.name,
-                    phoneNorm: normalizePhoneClient(newOrder.customer.phone),
-                    method: newOrder.customer.method
-                });
-                appState.cart = [];
-                appState.appliedVoucher = null;
-                appState.discountAmount = 0;
-
-                updateCartBadge();
-                updateHistoryBadges();
-                toggleCheckoutModal(false);
-                renderOrderReceiptView(newOrder);
-                switchView('success');
-                showToast("Pesanan Tersimpan!", `ID #${orderId} masuk ke Google Spreadsheet.`);
-                pollCloudStateSmart(true);
+                const result = await postToScriptFast({ action: 'saveOrder', order: newOrder });
+                if (result && result.status === 'success') {
+                    if (result.version) syncEngine.lastServerVersion = String(result.version);
+                    showToast("Pesanan Tersimpan!", `#${orderId} masuk ke Spreadsheet.`);
+                } else {
+                    throw new Error((result && result.message) || 'Gagal simpan');
+                }
             } catch (err) {
-                showToast("Gagal Memesan", err.message, true);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = "Pesan Sekarang";
+                showToast("Sinkronisasi Ulang", err.message, true);
             }
         }
 
@@ -1994,28 +1973,27 @@
             const fallbackBase64 = String(appState.reviewPhotoBase64Map[cleanId] || '').trim();
             const btn = document.getElementById(`submit-review-btn-${cleanId}`);
 
-            if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>Mengirim...</span>`; }
+            if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>Menyimpan...</span>`; }
+            syncEngine.lastMutationTimestamp = Date.now();
 
             try {
-                const res = await fetch(appState.scriptUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({
-                        action: 'submitOrderReview',
-                        orderId: cleanId,
-                        rating,
-                        review: reviewText,
-                        reviewPhoto: photoUrl.startsWith('http') ? photoUrl : '',
-                        reviewPhotoBase64: fallbackBase64,
-                        mimeType: 'image/jpeg'
-                    })
+                const data = await postToScriptFast({
+                    action: 'submitOrderReview',
+                    orderId: cleanId,
+                    rating,
+                    review: reviewText,
+                    reviewPhoto: photoUrl.startsWith('http') ? photoUrl : '',
+                    reviewPhotoBase64: fallbackBase64,
+                    mimeType: 'image/jpeg'
                 });
-                const data = await res.json();
                 if (data.status === 'success') {
                     delete appState.reviewPhotoBase64Map[cleanId];
-                    showToast("Ulasan & Bukti Foto Tersimpan!", "Data masuk ke Google Spreadsheet & Google Drive.");
+                    if (data.reviewPhoto) appState.reviewPhotoUrls[cleanId] = data.reviewPhoto;
+                    showToast("Ulasan & Bukti Foto Tersimpan!", "Masuk ke Spreadsheet & Google Drive.");
                     pollCloudStateSmart(true);
-                } else throw new Error(data.message || 'Gagal menyimpan ulasan');
+                } else {
+                    throw new Error(data.message || 'Gagal menyimpan ulasan');
+                }
             } catch (err) {
                 showToast("Gagal Mengirim", err.message, true);
             } finally {
@@ -2161,7 +2139,7 @@
             `).join('');
         }
 
-        /* ADMIN LOGIN & KREDENSIAL */
+        /* ADMIN LOGIN CEPAT & KREDENSIAL */
         function handleAdminAccessClick() {
             if (appState.isAdminLoggedIn) switchView('admin');
             else toggleAdminLoginModal(true);
@@ -2234,15 +2212,10 @@
 
             errEl.classList.add('hidden');
             btn.disabled = true;
-            btn.innerText = "Memverifikasi...";
+            btn.innerText = "Masuk...";
 
             try {
-                const res = await fetch(appState.scriptUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'login', username: u, password: p, clientKey: sessionClientId })
-                });
-                const data = await res.json();
+                const data = await postToScriptFast({ action: 'login', username: u, password: p, clientKey: sessionClientId }, 0);
                 if (data.status === 'success' && data.user) {
                     appState.loginSecurity = { attempts: 0, lockedUntil: 0 };
                     appState.isAdminLoggedIn = true;
@@ -2253,8 +2226,8 @@
                     document.getElementById('adminLockIcon').className = "fa-solid fa-unlock text-emerald-400";
                     document.getElementById('adminBtnText').innerHTML = `<span class="text-emerald-700 font-bold">${appState.currentAdminUser} (Aktif)</span>`;
                     document.getElementById('loggedInAdminLabel').innerText = appState.currentAdminUser;
-                    await pollCloudStateSmart(true);
                     switchView('admin');
+                    pollCloudStateSmart(true);
                     showToast("Login Berhasil!", `Selamat datang, ${appState.currentAdminUser}.`);
                     return;
                 }
@@ -2275,10 +2248,11 @@
                 errEl.innerText = data.message || "Username atau Password tidak valid.";
                 errEl.classList.remove('hidden');
             } catch (err) {
-                btn.disabled = false;
-                btn.innerText = "Masuk ke Panel";
                 errEl.innerText = "Gagal terhubung ke Spreadsheet.";
                 errEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Masuk ke Panel";
             }
         }
 
@@ -2319,12 +2293,12 @@
                 errEl.classList.remove('hidden');
                 return;
             }
-            const res = await fetch(appState.scriptUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ action: 'changeAdminCredentials', adminToken: appState.adminToken, oldUsername: appState.currentAdminUser, oldPassword, newUsername, newPassword })
+            const data = await postToScriptFast({
+                action: 'changeAdminCredentials',
+                adminToken: appState.adminToken,
+                oldUsername: appState.currentAdminUser,
+                oldPassword, newUsername, newPassword
             });
-            const data = await res.json();
             if (data.status === 'success') {
                 appState.currentAdminUser = newUsername;
                 document.getElementById('loggedInAdminLabel').innerText = newUsername;
@@ -2466,6 +2440,7 @@
             const ord = appState.orders[idx];
             if (!ord) return;
             ord.status = status;
+            showToast("Status Diperbarui", `#${ord.id} → ${status}`);
             queueCloudSync({ action: 'updateOrderStatus', orderId: ord.id, status });
         }
 
@@ -2807,7 +2782,6 @@
             window.open(`https://drive.google.com/drive/folders/${appState.driveFolderId || DEFAULT_DRIVE_FOLDER_ID}`, '_blank');
         }
 
-        /* INIT */
         window.onload = function() {
             pollCloudStateSmart(true).finally(() => startSmartSyncLoop());
         };
