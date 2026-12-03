@@ -30,17 +30,10 @@
         }
 
         // Jalankan di frontend (HTML/JS) agar ulasan & status pesanan muncul otomatis di semua HP/Laptop
-setInterval(async () => {
-  if (document.hidden) return; // Hemat kuota saat tab tidak dibuka
-  try {
-    const res = await fetch(`${GAS_URL}?action=getStoreState&t=${Date.now()}`);
-    const data = await res.json();
-    if (data.status === 'success' && data.state) {
-      // Perbarui daftar pesanan & ulasan di UI tanpa me-refresh halaman
-      applyServerStateToUI(data.state);
-    }
-  } catch (e) {}
-}, 2500);
+    const syncEngine = {
+            pollIntervalMs: 1500, // <-- UBAH ANGKA 2500 DI SINI JADI 1500
+            timerId: null,
+            inFlightFetch: false,
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2828,15 +2821,83 @@ setInterval(async () => {
             if (labelEl) labelEl.innerText = labels[starValue] || "";
         }
 
-        async function submitCustomerOrderReview(orderId) {
-            const cleanId = normalizeOrderIdClean(orderId);
-            const rating = Number(appState.selectedStarRatings[cleanId] || 5);
-            const reviewInput = document.getElementById(`review-text-${cleanId}`);
-            const phoneInput = document.getElementById(`review-phone-${cleanId}`);
-            const reviewText = reviewInput ? reviewInput.value.trim() : '';
-            const verifyPhone = phoneInput ? phoneInput.value.trim() : '';
-            const photoUrl = String(appState.reviewPhotoUrls[cleanId] || '').trim();
-            const btn = document.getElementById(`submit-review-btn-${cleanId}`);
+        /* =========================================================================
+   3. KIRIM ULASAN + BINTANG + FOTO DALAM 1 REQUEST CEPAT
+   ========================================================================= */
+async function submitCustomerOrderReview(orderId) {
+    const cleanId = normalizeOrderIdClean(orderId);
+    const rating = Number(appState.selectedStarRatings[cleanId] || 5);
+    const reviewInput = document.getElementById(`review-text-${cleanId}`);
+    const phoneInput = document.getElementById(`review-phone-${cleanId}`);
+    const reviewText = reviewInput ? reviewInput.value.trim() : '';
+    const verifyPhone = phoneInput ? phoneInput.value.trim() : '';
+    const photoDataOrUrl = String(appState.reviewPhotoUrls[cleanId] || '').trim();
+    const btn = document.getElementById(`submit-review-btn-${cleanId}`);
+
+    if (rating < 1 || rating > 5) {
+        showToast("Pilih Bintang", "Silakan pilih 1 sampai 5 bintang terlebih dahulu.", true);
+        return;
+    }
+    if (!verifyPhone) {
+        showToast("Verifikasi Nomor WA", "Masukkan nomor WhatsApp pemesan untuk verifikasi ulasan.", true);
+        return;
+    }
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>Menyimpan...</span>`;
+    }
+
+    const targetLocal = (appState.customerOrderHistory || []).find(o => normalizeOrderIdClean(o.id) === cleanId);
+    const targetSummary = (appState.publicOrderSummaries || []).find(o => normalizeOrderIdClean(o.id) === cleanId);
+    const targetAdminOrd = (appState.orders || []).find(o => normalizeOrderIdClean(o.id) === cleanId);
+
+    try {
+        syncEngine.lastMutationTimestamp = Date.now();
+        const isBase64 = photoDataOrUrl.startsWith('data:image');
+
+        const res = await fetch(getScriptUrl(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+                action: 'submitOrderReview',
+                orderId: cleanId,
+                phone: verifyPhone,
+                rating: rating,
+                review: reviewText,
+                reviewPhoto: isBase64 ? '' : photoDataOrUrl,
+                reviewPhotoBase64: isBase64 ? photoDataOrUrl : '',
+                mimeType: 'image/jpeg'
+            })
+        });
+
+        const data = await res.json();
+        if (data.status === 'success') {
+            const finalPhoto = data.reviewPhoto || photoDataOrUrl;
+            delete appState.reviewPhotoUrls[cleanId];
+            [targetLocal, targetSummary, targetAdminOrd].forEach(obj => {
+                if (obj) {
+                    obj.rating = rating;
+                    obj.review = reviewText;
+                    if (finalPhoto) obj.reviewPhoto = finalPhoto;
+                }
+            });
+            saveCustomerOrderHistory(appState.customerOrderHistory);
+            showToast("Ulasan & Bukti Foto Terkirim!", `Rating ${rating} bintang tersimpan & sinkron di semua perangkat.`);
+            pollCloudStateSmart(true);
+        } else {
+            showToast("Verifikasi Gagal", data.message || "Gagal menyimpan ulasan.", true);
+        }
+    } catch (err) {
+        showToast("Gagal Mengirim", "Periksa koneksi internet dan coba lagi.", true);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i><span>Kirim Rating, Ulasan & Foto</span>`;
+        }
+        renderCustomerOrderHistory();
+    }
+}
 
             if (rating < 1 || rating > 5) {
                 showToast("Pilih Bintang", "Silakan pilih 1 sampai 5 bintang terlebih dahulu.", true);
