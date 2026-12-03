@@ -28,6 +28,19 @@
                 }
             }
         }
+
+        // Jalankan di frontend (HTML/JS) agar ulasan & status pesanan muncul otomatis di semua HP/Laptop
+setInterval(async () => {
+  if (document.hidden) return; // Hemat kuota saat tab tidak dibuka
+  try {
+    const res = await fetch(`${GAS_URL}?action=getStoreState&t=${Date.now()}`);
+    const data = await res.json();
+    if (data.status === 'success' && data.state) {
+      // Perbarui daftar pesanan & ulasan di UI tanpa me-refresh halaman
+      applyServerStateToUI(data.state);
+    }
+  } catch (e) {}
+}, 2500);
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
