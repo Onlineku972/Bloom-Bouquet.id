@@ -4,10 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bloom & Bouquet — Eksklusif & Segar Setiap Hari</title>
- 
     <link rel="icon" type="image/png" href="./logo.png" />
     <link rel="apple-touch-icon" href="./logo.png" />
-   
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         window.tailwind = window.tailwind || {};
@@ -313,33 +311,66 @@
             <div id="customerOrdersHistoryList" class="space-y-5"></div>
         </div>
 
-        <!-- STRUK VIEW -->
-        <div id="successView" class="hidden max-w-2xl mx-auto px-4 py-12">
-            <div class="bg-white p-8 sm:p-10 rounded-3xl shadow-sm border border-gray-100">
+        <!-- STRUK VIEW (SESUAI DESAIN STRUK PESANAN) -->
+        <div id="successView" class="hidden max-w-2xl mx-auto px-4 py-10 sm:py-12">
+            <div class="bg-white p-7 sm:p-10 rounded-3xl shadow-sm border border-gray-100">
                 <div class="text-center pb-6 border-b border-gray-100">
-                    <h2 id="receiptStoreTitle" class="font-serif text-3xl font-bold text-gray-900">Bloom & Bouquet</h2>
-                    <p class="text-sm font-bold text-gray-800 mt-2">Struk pesanan <span id="successOrderId">#ORD-000000</span></p>
-                    <p id="receiptOrderDate" class="text-xs text-gray-500 mt-1">-</p>
+                    <h2 id="receiptStoreTitle" class="font-serif text-3xl sm:text-[34px] font-bold text-gray-900 tracking-tight">Bloom & Bouquet</h2>
+                    <p class="text-sm font-bold text-gray-800 mt-2.5">Struk pesanan <span id="successOrderId" class="font-bold text-gray-900">#ORD-000000</span></p>
+                    <p id="receiptOrderDate" class="text-xs text-gray-400 mt-1">-</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 py-6 border-b border-gray-100 text-sm">
-                    <div class="space-y-3">
-                        <h3 class="font-bold text-gray-900 mb-3">Detail pemesan</h3>
-                        <div class="flex justify-between gap-2"><span class="text-gray-500">Nama</span><span id="receiptCustName" class="font-medium text-gray-900 text-right">-</span></div>
-                        <div class="flex justify-between gap-2"><span class="text-gray-500">WhatsApp</span><span id="receiptCustPhone" class="font-medium text-gray-900 text-right">-</span></div>
-                        <div class="flex justify-between gap-2"><span class="text-gray-500">Metode pembayaran</span><span id="receiptPaymentMethod" class="font-medium text-gray-900 text-right">-</span></div>
-                        <div class="flex justify-between gap-2"><span class="text-gray-500">Cara menerima</span><span id="receiptShippingMethod" class="font-medium text-gray-900 text-right">-</span></div>
-                        <div class="flex justify-between gap-2"><span class="text-gray-500">Alamat/Info</span><span id="receiptCustAddress" class="font-medium text-gray-900 text-right max-w-[180px]">-</span></div>
-                        <div class="flex justify-between gap-2"><span class="text-gray-500">Status</span><span id="receiptOrderStatus" class="font-medium text-gray-900 text-right">Menunggu Konfirmasi</span></div>
+                    <div class="space-y-3.5">
+                        <h3 class="font-bold text-gray-900 text-sm mb-3">Detail pemesan</h3>
+                        <div class="flex justify-between items-start gap-4">
+                            <span class="text-gray-400 flex-shrink-0">Nama</span>
+                            <span id="receiptCustName" class="font-semibold text-gray-900 text-right">-</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4">
+                            <span class="text-gray-400 flex-shrink-0">WhatsApp</span>
+                            <span id="receiptCustPhone" class="font-semibold text-gray-900 text-right">-</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4">
+                            <span class="text-gray-400 leading-snug">Metode<br>pembayaran</span>
+                            <span id="receiptPaymentMethod" class="font-semibold text-gray-900 text-right max-w-[200px] leading-snug">-</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4">
+                            <span class="text-gray-400 flex-shrink-0">Cara menerima</span>
+                            <span id="receiptShippingMethod" class="font-semibold text-gray-900 text-right">-</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4">
+                            <span class="text-gray-400 flex-shrink-0">Alamat/Info</span>
+                            <span id="receiptCustAddress" class="font-semibold text-gray-900 text-right max-w-[200px] break-words">-</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4">
+                            <span class="text-gray-400 flex-shrink-0">Status</span>
+                            <span id="receiptOrderStatus" class="font-bold text-gray-900 text-right">Menunggu Konfirmasi</span>
+                        </div>
                     </div>
 
-                    <div class="space-y-3">
-                        <h3 class="font-bold text-gray-900 mb-3">Ringkasan transaksi</h3>
-                        <div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span id="receiptSubtotal" class="font-medium text-gray-900">Rp 0</span></div>
-                        <div class="flex justify-between"><span class="text-gray-500">Ongkir</span><span id="receiptOngkir" class="font-medium text-gray-900">Rp 0</span></div>
-                        <div class="flex justify-between"><span class="text-gray-500">Kode voucher</span><span id="receiptVoucherCode" class="font-medium text-gray-900">-</span></div>
-                        <div class="flex justify-between"><span class="text-gray-500">Diskon voucher</span><span id="receiptDiscount" class="font-medium text-gray-900">- Rp 0</span></div>
-                        <div class="flex justify-between pt-1"><span class="text-gray-500">Total akhir</span><span id="receiptTotal" class="font-bold text-base text-brand-600">Rp 0</span></div>
+                    <div class="space-y-3.5">
+                        <h3 class="font-bold text-gray-900 text-sm mb-3">Ringkasan transaksi</h3>
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="text-gray-400">Subtotal</span>
+                            <span id="receiptSubtotal" class="font-semibold text-gray-800">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="text-gray-400">Ongkir</span>
+                            <span id="receiptOngkir" class="font-semibold text-gray-800">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="text-gray-400">Kode voucher</span>
+                            <span id="receiptVoucherCode" class="font-semibold text-gray-800">-</span>
+                        </div>
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="text-gray-400">Diskon voucher</span>
+                            <span id="receiptDiscount" class="font-semibold text-gray-800">- Rp 0</span>
+                        </div>
+                        <div class="flex justify-between items-center gap-4 pt-1">
+                            <span class="text-gray-400">Total akhir</span>
+                            <span id="receiptTotal" class="font-bold text-base text-[#be123c]">Rp 0</span>
+                        </div>
                     </div>
                 </div>
 
@@ -349,9 +380,18 @@
                 </div>
 
                 <div class="flex flex-col sm:flex-row justify-center items-center gap-3 pt-7">
-                    <button type="button" onclick="printLastSuccessReceipt()" class="w-full sm:w-auto px-5 py-3 bg-[#0f172a] hover:bg-gray-800 text-white font-semibold rounded-xl text-sm transition shadow-sm flex items-center justify-center space-x-2 cursor-pointer"><i class="fa-solid fa-print"></i><span>Cetak Struk</span></button>
-                    <button type="button" onclick="switchView('history')" class="w-full sm:w-auto px-5 py-3 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-xl text-sm transition shadow-sm flex items-center justify-center space-x-2 cursor-pointer"><i class="fa-solid fa-clock-rotate-left"></i><span>Pantau Riwayat</span></button>
-                    <button type="button" onclick="switchView('store')" class="w-full sm:w-auto px-5 py-3 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl text-sm transition shadow-sm flex items-center justify-center space-x-2 cursor-pointer"><i class="fa-solid fa-arrow-left"></i><span>Kembali ke Katalog</span></button>
+                    <button type="button" onclick="printLastSuccessReceipt()" class="w-full sm:w-auto px-5 py-3 bg-[#0f172a] hover:bg-gray-800 text-white font-semibold rounded-xl text-sm transition shadow-sm flex items-center justify-center space-x-2 cursor-pointer">
+                        <i class="fa-solid fa-print"></i>
+                        <span>Cetak Struk</span>
+                    </button>
+                    <button type="button" onclick="switchView('history')" class="w-full sm:w-auto px-5 py-3 bg-[#f59e0b] hover:bg-[#d97706] text-white font-semibold rounded-xl text-sm transition shadow-sm flex items-center justify-center space-x-2 cursor-pointer">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                        <span>Pantau Riwayat</span>
+                    </button>
+                    <button type="button" onclick="switchView('store')" class="w-full sm:w-auto px-5 py-3 bg-[#e11d48] hover:bg-[#be123c] text-white font-semibold rounded-xl text-sm transition shadow-sm flex items-center justify-center space-x-2 cursor-pointer">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Kembali ke Katalog</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -415,7 +455,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-lg font-bold text-gray-900">Daftar Pesanan Masuk</h3>
-                        <p class="text-xs text-gray-500">Konfirmasi status instan 1 detik & pantau ulasan + bukti foto.</p>
+                        <p class="text-xs text-gray-500">Konfirmasi status instan & pantau ulasan + bukti foto.</p>
                     </div>
                     <button type="button" onclick="pollCloudStateSmart(true)" class="w-10 h-10 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl transition flex items-center justify-center cursor-pointer"><i class="fa-solid fa-arrows-rotate animate-spin-slow"></i></button>
                 </div>
@@ -897,7 +937,7 @@
 
     <!-- JAVASCRIPT LOGIC -->
     <script>
-        const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz8RmVf0a0nr9tOn2fH0L5mGGhjk67YCxGUjbYbC3bEHeL6cbIARib8jCu704e6IG-y/exec';
+        const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzGRf8tRTbIvKToIYCVlPvRkpuxgWbFybotaITO9EKluQW4YNB7l4FegjdFJhb5jplP/exec';
         const DEFAULT_DRIVE_FOLDER_ID = '1r2KMHmG2RWg4zrWg2ymJlsJ82MHOpBQi';
         const MAX_LOGIN_ATTEMPTS = 3;
         const LOGIN_LOCK_DURATION_MS = 5 * 60 * 1000;
@@ -949,13 +989,17 @@
 
         let loginCountdownInterval = null;
         const syncEngine = {
-            pollIntervalMs: 1200,
+            pollIntervalMs: 1100,
             timerId: null,
             inFlightFetch: false,
             lastMutationTimestamp: 0,
             lastServerVersion: '',
             hashes: {}
         };
+
+        function stripMetaBlock(text) {
+            return String(text || '').replace(/<!--META:[\s\S]*?-->/g, '').trim();
+        }
 
         async function postToScriptFast(payload, retries = 1) {
             let lastErr = null;
@@ -1124,6 +1168,16 @@
                 if (!raw || !raw.id) return;
                 const id = normalizeOrderIdClean(raw.id);
                 const prev = map[id] || {};
+                const cleanItems = Array.isArray(raw.items) && raw.items.length > 0
+                    ? raw.items.map(it => ({
+                        ...it,
+                        name: stripMetaBlock(it.name || ''),
+                        size: stripMetaBlock(it.size || 'MEDIUM')
+                    }))
+                    : (prev.items || []);
+                const cleanVoucher = stripMetaBlock(raw.voucherCode || prev.voucherCode || '-');
+                const cleanReview = stripMetaBlock(raw.review || prev.review || '');
+
                 map[id] = {
                     id,
                     date: raw.date || prev.date || '',
@@ -1136,14 +1190,14 @@
                         address: (raw.customer && raw.customer.address) || (prev.customer && prev.customer.address) || '-'
                     },
                     paymentMethod: raw.paymentMethod || prev.paymentMethod || '-',
-                    voucherCode: raw.voucherCode || prev.voucherCode || '-',
-                    items: Array.isArray(raw.items) && raw.items.length > 0 ? raw.items : (prev.items || []),
+                    voucherCode: cleanVoucher,
+                    items: cleanItems,
                     subtotal: Number(raw.subtotal ?? prev.subtotal ?? 0),
                     ongkir: Number(raw.ongkir ?? prev.ongkir ?? 0),
                     discount: Number(raw.discount ?? prev.discount ?? 0),
                     total: Number(raw.total ?? prev.total ?? 0),
                     rating: Math.max(Number(raw.rating) || 0, Number(prev.rating) || 0),
-                    review: (raw.review && String(raw.review).trim()) ? String(raw.review).trim() : (prev.review || ''),
+                    review: cleanReview,
                     reviewPhoto: (raw.reviewPhoto && String(raw.reviewPhoto).trim()) ? String(raw.reviewPhoto).trim() : (prev.reviewPhoto || '')
                 };
             };
@@ -1178,7 +1232,7 @@
 
         async function pollCloudStateSmart(forceNow = false) {
             if (syncEngine.inFlightFetch) return;
-            if (!forceNow && Date.now() - syncEngine.lastMutationTimestamp < 1200) return;
+            if (!forceNow && Date.now() - syncEngine.lastMutationTimestamp < 1500) return;
             syncEngine.inFlightFetch = true;
             if (forceNow) updateLiveSyncIndicator('syncing');
 
@@ -1425,9 +1479,9 @@
         }
 
         /* =========================================================================
-           KOMPRESI FOTO OTOMATIS SUPER RINGAN (560px, 0.58) & UPLOAD DRIVE
+           KOMPRESI FOTO OTOMATIS RINGAN (480px, 0.52) & UPLOAD SEKALI JALAN
            ========================================================================= */
-        function compressImageClientSide(file, maxDimension = 560, quality = 0.58) {
+        function compressImageClientSide(file, maxDimension = 480, quality = 0.52) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = (ev) => {
@@ -1435,8 +1489,8 @@
                     img.onload = () => {
                         let w = img.width, h = img.height;
                         if (w > maxDimension || h > maxDimension) {
-                            if (w > h) { h = Math.round((h * maxDimension) / w); w = maxDimension; }
-                            else { w = Math.round((w * maxDimension) / h); h = maxDimension; }
+                            if (w > h) { h = Math.max(1, Math.round((h * maxDimension) / w)); w = maxDimension; }
+                            else { w = Math.max(1, Math.round((w * maxDimension) / h)); h = maxDimension; }
                         }
                         const canvas = document.createElement('canvas');
                         canvas.width = w; canvas.height = h;
@@ -1445,7 +1499,7 @@
                         ctx.fillRect(0, 0, w, h);
                         ctx.drawImage(img, 0, 0, w, h);
                         const dataUrl = canvas.toDataURL('image/jpeg', quality);
-                        const base64 = dataUrl.split(',')[1];
+                        const base64 = dataUrl.split(',')[1] || '';
                         const sizeKb = Math.max(1, Math.round((base64.length * 3) / 4 / 1024));
                         resolve({ dataUrl, base64, mimeType: 'image/jpeg', sizeKb });
                     };
@@ -1465,7 +1519,7 @@
             const orig = labelEl ? labelEl.innerText : 'Upload';
             try {
                 if (labelEl) labelEl.innerText = 'Kompres...';
-                const compressed = await compressImageClientSide(file, 560, 0.58);
+                const compressed = await compressImageClientSide(file, 480, 0.52);
                 if (labelEl) labelEl.innerText = 'Upload...';
 
                 const data = await postToScriptFast({
@@ -1498,33 +1552,18 @@
 
             try {
                 if (labelEl) labelEl.innerText = 'Kompres...';
-                const compressed = await compressImageClientSide(file, 560, 0.58);
+                const compressed = await compressImageClientSide(file, 480, 0.52);
                 appState.reviewPhotoUrls[cleanId] = compressed.dataUrl;
                 appState.reviewPhotoBase64Map[cleanId] = compressed.base64;
+
                 if (previewImg) previewImg.src = compressed.dataUrl;
                 if (previewBox) previewBox.classList.remove('hidden');
-
-                if (labelEl) labelEl.innerText = 'Kirim ke Drive...';
-                const data = await postToScriptFast({
-                    action: 'uploadReviewPhoto',
-                    orderId: cleanId,
-                    folderId: DEFAULT_DRIVE_FOLDER_ID,
-                    fileName: `Bukti_${cleanId}_${Date.now()}.jpg`,
-                    mimeType: compressed.mimeType,
-                    base64: compressed.base64
-                });
-                if (data.status === 'success' && data.url) {
-                    appState.reviewPhotoUrls[cleanId] = data.url;
-                    delete appState.reviewPhotoBase64Map[cleanId];
-                    if (previewImg) previewImg.src = data.url;
-                    showToast(`Bukti Foto Terupload (${compressed.sizeKb} KB)`, "Klik Kirim Rating, Ulasan & Foto untuk simpan link ke Spreadsheet.");
-                } else {
-                    throw new Error(data.message || 'Gagal upload ke Drive');
-                }
-            } catch (err) {
-                showToast("Info Foto", err.message || "Foto terkompresi, akan dikirim saat klik Kirim.", true);
-            } finally {
                 if (labelEl) labelEl.innerText = 'Ganti Bukti Foto';
+                showToast(`Foto Terkompresi (${compressed.sizeKb} KB)`, "Klik Kirim Rating, Ulasan & Foto untuk simpan ke Drive & Spreadsheet.");
+            } catch (err) {
+                showToast("Kompresi Gagal", err.message || "Coba pilih foto lain.", true);
+                if (labelEl) labelEl.innerText = 'Tambah Bukti Foto';
+            } finally {
                 event.target.value = '';
             }
         }
@@ -1652,7 +1691,7 @@
             const price = prod.prices[size];
             const idx = appState.cart.findIndex(i => i.productId === prodId && i.size === size);
             if (idx !== -1) appState.cart[idx].qty += 1;
-            else appState.cart.push({ productId: prodId, name: prod.name, size, price, qty: 1, image: normalizeImageUrl(prod.images.front) });
+            else appState.cart.push({ productId: prodId, name: stripMetaBlock(prod.name), size, price, qty: 1, image: normalizeImageUrl(prod.images.front) });
             updateCartBadge();
             showToast("Ditambahkan ke Keranjang!", `${prod.name} (${size})`);
         }
@@ -1685,7 +1724,7 @@
                     <div class="pt-4 first:pt-0 flex items-center space-x-4">
                         <img src="${normalizeImageUrl(item.image)}" class="w-16 h-16 rounded-xl object-cover border border-gray-200">
                         <div class="flex-grow">
-                            <h5 class="font-bold text-gray-900 text-sm">${item.name}</h5>
+                            <h5 class="font-bold text-gray-900 text-sm">${stripMetaBlock(item.name)}</h5>
                             <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded bg-brand-50 text-brand-700 mt-1">UKURAN: ${item.size}</span>
                             <p class="text-xs font-semibold text-gray-600 mt-1">${formatRupiah(item.price)}</p>
                         </div>
@@ -1837,6 +1876,14 @@
             const now = new Date();
             const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
+            const cleanItems = appState.cart.map(it => ({
+                productId: it.productId,
+                name: stripMetaBlock(it.name),
+                size: stripMetaBlock(it.size || 'MEDIUM'),
+                price: Number(it.price) || 0,
+                qty: Number(it.qty) || 1
+            }));
+
             const newOrder = {
                 id: orderId,
                 date: dateStr,
@@ -1848,7 +1895,7 @@
                 },
                 paymentMethod: document.getElementById('custPaymentMethod').value,
                 voucherCode: appState.appliedVoucher ? appState.appliedVoucher.code : '-',
-                items: JSON.parse(JSON.stringify(appState.cart)),
+                items: cleanItems,
                 subtotal, ongkir, discount, total,
                 status: 'Menunggu Konfirmasi',
                 rating: 0, review: '', reviewPhoto: ''
@@ -1904,15 +1951,22 @@
             document.getElementById('receiptOrderStatus').innerText = ord.status;
             document.getElementById('receiptSubtotal').innerText = formatRupiah(ord.subtotal);
             document.getElementById('receiptOngkir').innerText = formatRupiah(ord.ongkir);
-            document.getElementById('receiptVoucherCode').innerText = ord.voucherCode || '-';
+            document.getElementById('receiptVoucherCode').innerText = stripMetaBlock(ord.voucherCode || '-');
             document.getElementById('receiptDiscount').innerText = `- ${formatRupiah(ord.discount)}`;
             document.getElementById('receiptTotal').innerText = formatRupiah(ord.total);
-            document.getElementById('receiptItemsList').innerHTML = (ord.items || []).map(i => `
-                <div class="flex justify-between items-start gap-4 text-sm">
-                    <div><p class="font-bold text-gray-900">${i.name} (<span class="text-brand-600">${i.size}</span>)</p><p class="text-xs text-gray-500 mt-0.5">${i.qty} × ${formatRupiah(i.price)}</p></div>
-                    <span class="font-bold text-gray-900">${formatRupiah(i.price * i.qty)}</span>
-                </div>
-            `).join('');
+            document.getElementById('receiptItemsList').innerHTML = (ord.items || []).map(i => {
+                const unitPrice = Number(i.price) || 0;
+                const qty = Number(i.qty) || 1;
+                return `
+                    <div class="flex justify-between items-start gap-4">
+                        <div>
+                            <p class="font-bold text-sm text-gray-900">${stripMetaBlock(i.name)} <span class="text-[#be123c] font-bold">(${stripMetaBlock(i.size || 'MEDIUM')})</span></p>
+                            <p class="text-xs text-gray-400 mt-0.5">${qty} × ${formatRupiah(unitPrice)}</p>
+                        </div>
+                        <span class="font-bold text-sm text-gray-900 whitespace-nowrap">${formatRupiah(unitPrice * qty)}</span>
+                    </div>
+                `;
+            }).join('');
         }
 
         function printLastSuccessReceipt() {
@@ -1924,15 +1978,50 @@
             const ord = getMergedSyncedOrders().find(o => normalizeOrderIdClean(o.id) === cleanId);
             if (!ord) return;
             const el = document.getElementById('printableReceipt');
-            el.innerHTML = `
-                <div style="font-family:Inter,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:16px;">
-                    <div style="text-align:center;padding-bottom:16px;border-bottom:1px solid #f3f4f6;">
-                        <h2 style="font-family:'Playfair Display',serif;font-size:24px;margin:0;">${appState.storeName}</h2>
-                        <p style="font-size:13px;font-weight:700;margin:6px 0 2px;">Struk Pesanan #${cleanId}</p>
-                        <p style="font-size:11px;color:#6b7280;margin:0;">${ord.date}</p>
+            const itemsHtml = (ord.items || []).map(i => {
+                const unitPrice = Number(i.price) || 0;
+                const qty = Number(i.qty) || 1;
+                return `
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+                        <div>
+                            <div style="font-weight:700;font-size:13px;color:#111827;">${stripMetaBlock(i.name)} <span style="color:#be123c;">(${stripMetaBlock(i.size || 'MEDIUM')})</span></div>
+                            <div style="font-size:11px;color:#9ca3af;">${qty} × ${formatRupiah(unitPrice)}</div>
+                        </div>
+                        <div style="font-weight:700;font-size:13px;color:#111827;">${formatRupiah(unitPrice * qty)}</div>
                     </div>
-                    <p style="font-size:12px;margin:12px 0;">Pemesan: <b>${ord.customer.name}</b> (${ord.customer.phone})<br>Status: <b>${ord.status}</b></p>
-                    <p style="font-size:14px;font-weight:700;color:#be123c;margin-top:12px;">Total: ${formatRupiah(ord.total)}</p>
+                `;
+            }).join('');
+
+            el.innerHTML = `
+                <div style="font-family:Inter,sans-serif;max-width:560px;margin:0 auto;padding:28px;border:1px solid #e5e7eb;border-radius:20px;background:#fff;">
+                    <div style="text-align:center;padding-bottom:16px;border-bottom:1px solid #f3f4f6;">
+                        <h2 style="font-family:'Playfair Display',serif;font-size:26px;margin:0;color:#111827;">${appState.storeName}</h2>
+                        <p style="font-size:13px;font-weight:700;margin:8px 0 2px;color:#1f2937;">Struk pesanan #${cleanId}</p>
+                        <p style="font-size:11px;color:#9ca3af;margin:0;">${ord.date}</p>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:18px 0;border-bottom:1px solid #f3f4f6;font-size:12px;">
+                        <div>
+                            <div style="font-weight:700;margin-bottom:8px;color:#111827;">Detail pemesan</div>
+                            <p style="margin:4px 0;"><span style="color:#9ca3af;">Nama:</span> <b>${ord.customer.name}</b></p>
+                            <p style="margin:4px 0;"><span style="color:#9ca3af;">WhatsApp:</span> <b>${ord.customer.phone}</b></p>
+                            <p style="margin:4px 0;"><span style="color:#9ca3af;">Pembayaran:</span> <b>${ord.paymentMethod}</b></p>
+                            <p style="margin:4px 0;"><span style="color:#9ca3af;">Cara menerima:</span> <b>${ord.customer.method === 'PICKUP' ? 'Ambil di Toko (Pickup)' : 'Kurir Toko'}</b></p>
+                            <p style="margin:4px 0;"><span style="color:#9ca3af;">Alamat/Info:</span> <b>${ord.customer.address}</b></p>
+                            <p style="margin:4px 0;"><span style="color:#9ca3af;">Status:</span> <b>${ord.status}</b></p>
+                        </div>
+                        <div>
+                            <div style="font-weight:700;margin-bottom:8px;color:#111827;">Ringkasan transaksi</div>
+                            <p style="margin:4px 0;"><span style="color:#9ca3af;">Subtotal:</span> <b>${formatRupiah(ord.subtotal)}</b></p>
+                            <p style="margin:4px 0;"><span style="color:#9ca3af;">Ongkir:</span> <b>${formatRupiah(ord.ongkir)}</b></p>
+                            <p style="margin:4px 0;"><span style="color:#9ca3af;">Kode voucher:</span> <b>${stripMetaBlock(ord.voucherCode || '-')}</b></p>
+                            <p style="margin:4px 0;"><span style="color:#9ca3af;">Diskon voucher:</span> <b>- ${formatRupiah(ord.discount)}</b></p>
+                            <p style="margin:8px 0 0;font-size:14px;"><span style="color:#9ca3af;">Total akhir:</span> <b style="color:#be123c;">${formatRupiah(ord.total)}</b></p>
+                        </div>
+                    </div>
+                    <div style="padding-top:16px;">
+                        <div style="font-weight:700;font-size:13px;margin-bottom:10px;color:#111827;">Daftar buket pesanan</div>
+                        ${itemsHtml}
+                    </div>
                 </div>
             `;
             window.print();
@@ -1968,9 +2057,9 @@
         async function submitCustomerOrderReview(orderId) {
             const cleanId = normalizeOrderIdClean(orderId);
             const rating = Number(appState.selectedStarRatings[cleanId] || 5);
-            const reviewText = (document.getElementById(`review-text-${cleanId}`)?.value || '').trim();
-            const photoUrl = String(appState.reviewPhotoUrls[cleanId] || '').trim();
-            const fallbackBase64 = String(appState.reviewPhotoBase64Map[cleanId] || '').trim();
+            const reviewText = stripMetaBlock((document.getElementById(`review-text-${cleanId}`)?.value || '').trim());
+            const photoVal = String(appState.reviewPhotoUrls[cleanId] || '').trim();
+            const base64Val = String(appState.reviewPhotoBase64Map[cleanId] || '').trim();
             const btn = document.getElementById(`submit-review-btn-${cleanId}`);
 
             if (btn) { btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>Menyimpan...</span>`; }
@@ -1982,15 +2071,36 @@
                     orderId: cleanId,
                     rating,
                     review: reviewText,
-                    reviewPhoto: photoUrl.startsWith('http') ? photoUrl : '',
-                    reviewPhotoBase64: fallbackBase64,
+                    reviewPhoto: photoVal.startsWith('http') ? photoVal : '',
+                    reviewPhotoBase64: base64Val,
                     mimeType: 'image/jpeg'
                 });
                 if (data.status === 'success') {
+                    const finalPhoto = normalizeImageUrl(data.reviewPhoto || photoVal);
                     delete appState.reviewPhotoBase64Map[cleanId];
-                    if (data.reviewPhoto) appState.reviewPhotoUrls[cleanId] = data.reviewPhoto;
-                    showToast("Ulasan & Bukti Foto Tersimpan!", "Masuk ke Spreadsheet & Google Drive.");
-                    pollCloudStateSmart(true);
+                    if (finalPhoto) appState.reviewPhotoUrls[cleanId] = finalPhoto;
+
+                    appState.publicOrderSummaries.forEach(o => {
+                        if (normalizeOrderIdClean(o.id) === cleanId) {
+                            o.rating = rating;
+                            o.review = reviewText;
+                            if (finalPhoto) o.reviewPhoto = finalPhoto;
+                        }
+                    });
+                    appState.orders.forEach(o => {
+                        if (normalizeOrderIdClean(o.id) === cleanId) {
+                            o.rating = rating;
+                            o.review = reviewText;
+                            if (finalPhoto) o.reviewPhoto = finalPhoto;
+                        }
+                    });
+
+                    syncEngine.hashes.history = '';
+                    syncEngine.hashes.homeGallery = '';
+                    renderCustomerOrderHistory();
+                    renderHomeReviewsGallery(getMergedSyncedOrders());
+                    showToast("Rating, Ulasan & Foto Tersimpan!", "Masuk ke Spreadsheet & Google Drive.");
+                    setTimeout(() => pollCloudStateSmart(true), 600);
                 } else {
                     throw new Error(data.message || 'Gagal menyimpan ulasan');
                 }
@@ -2035,6 +2145,7 @@
                 const savedPhoto = normalizeImageUrl(ord.reviewPhoto || '');
                 const pendingPhoto = normalizeImageUrl(appState.reviewPhotoUrls[cleanId] || '');
                 const activeStar = appState.selectedStarRatings[cleanId] || savedRating || 5;
+                const voucherTag = ord.voucherCode && ord.voucherCode !== '-' ? `<p class="text-xs font-semibold text-brand-700 pt-1">Voucher: ${stripMetaBlock(ord.voucherCode)}</p>` : '';
 
                 let reviewHtml = '';
                 if (isCompleted) {
@@ -2045,7 +2156,7 @@
                                     <span class="text-xs font-bold text-emerald-800"><i class="fa-solid fa-circle-check mr-1"></i>Ulasan Terkirim</span>
                                     <div class="flex space-x-1 text-sm">${[1,2,3,4,5].map(n => `<i class="fa-solid fa-star ${n <= savedRating ? 'text-amber-400' : 'text-gray-300'}"></i>`).join('')}</div>
                                 </div>
-                                ${ord.review ? `<p class="text-xs text-gray-700 italic">"${ord.review}"</p>` : ''}
+                                ${ord.review ? `<p class="text-xs text-gray-700 italic">"${stripMetaBlock(ord.review)}"</p>` : ''}
                                 ${savedPhoto ? `
                                     <div class="pt-2 flex items-center gap-3">
                                         <img src="${savedPhoto}" onclick="openPhotoLightbox('${savedPhoto}', 'Bukti Foto #${cleanId}')" class="w-20 h-20 rounded-xl object-cover border border-emerald-200 cursor-pointer">
@@ -2097,7 +2208,8 @@
                             ${steps.map((lbl, i) => `<div class="flex flex-col items-center text-center"><div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${i <= stepIdx ? 'bg-brand-500 text-white' : 'bg-white border border-gray-200 text-gray-400'}">${i <= stepIdx ? '<i class="fa-solid fa-check text-[10px]"></i>' : i + 1}</div><span class="text-[10px] sm:text-xs mt-1.5 font-semibold ${i <= stepIdx ? 'text-gray-900' : 'text-gray-400'}">${lbl}</span></div>`).join('')}
                         </div>
                         <div class="space-y-1">
-                            ${(ord.items || []).map(it => `<div class="flex justify-between text-xs py-1"><span>${it.name} (<b>${it.size}</b>) × ${it.qty}</span><span class="font-semibold">${formatRupiah(it.price * it.qty)}</span></div>`).join('')}
+                            ${(ord.items || []).map(it => `<div class="flex justify-between text-xs py-1"><span>${stripMetaBlock(it.name)} (${it.size}) × ${it.qty}</span><span class="font-semibold">${formatRupiah(it.price * it.qty)}</span></div>`).join('')}
+                            ${voucherTag}
                         </div>
                         ${reviewHtml}
                     </div>
@@ -2114,8 +2226,8 @@
             if (!grid) return;
             const real = (mergedOrders || []).filter(o => Number(o.rating) > 0).map(ord => ({
                 rating: Number(ord.rating) || 5,
-                category: (ord.items && ord.items[0] && ord.items[0].name) || 'Buket Pilihan',
-                review: ord.review || 'Pelayanan sangat memuaskan dan produk segar!',
+                category: stripMetaBlock((ord.items && ord.items[0] && ord.items[0].name) || 'Buket Pilihan'),
+                review: stripMetaBlock(ord.review || 'Pelayanan sangat memuaskan dan produk segar!'),
                 customerName: ord.customer?.name || 'Pelanggan',
                 date: ord.date ? String(ord.date).split(',')[0] : '',
                 reviewPhoto: normalizeImageUrl(ord.reviewPhoto || '')
@@ -2370,7 +2482,7 @@
             e.preventDefault();
             const editId = document.getElementById('editProductId').value;
             const data = {
-                name: document.getElementById('prodName').value.trim(),
+                name: stripMetaBlock(document.getElementById('prodName').value.trim()),
                 category: document.getElementById('prodCategory').value,
                 desc: document.getElementById('prodDesc').value.trim(),
                 prices: { SMALL: Number(document.getElementById('priceSmall').value), MEDIUM: Number(document.getElementById('priceMedium').value), LARGE: Number(document.getElementById('priceLarge').value) },
@@ -2426,7 +2538,7 @@
                             ${Number(ord.rating) > 0 ? `
                                 <div class="mt-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
                                     <p class="text-xs font-bold text-amber-900">Rating: ${ord.rating}/5 Bintang</p>
-                                    ${ord.review ? `<p class="text-xs text-gray-700 italic">"${ord.review}"</p>` : ''}
+                                    ${ord.review ? `<p class="text-xs text-gray-700 italic">"${stripMetaBlock(ord.review)}"</p>` : ''}
                                     ${photoUrl ? `<button type="button" onclick="openPhotoLightbox('${photoUrl}', 'Bukti Foto #${ord.id}')" class="px-4 py-2 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-600 text-xs font-bold cursor-pointer"><i class="fa-regular fa-image mr-1"></i>Lihat Bukti Foto</button>` : ''}
                                 </div>
                             ` : ''}
