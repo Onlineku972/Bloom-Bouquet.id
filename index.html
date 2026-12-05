@@ -966,7 +966,7 @@
         </div>
     </div>
 
-    <!-- 5. Add/Edit Payment Method Modal -->
+<!-- 5. Add/Edit Payment Method Modal -->
     <div id="paymentMethodModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-start sm:items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 relative my-auto max-h-[92vh] overflow-y-auto">
             <button type="button" onclick="togglePaymentMethodModal(false)" class="absolute top-6 right-6 text-gray-500 hover:text-gray-800 cursor-pointer"><i class="fa-solid fa-xmark text-xl"></i></button>
@@ -974,24 +974,32 @@
             <form onsubmit="handlePaymentMethodFormSubmit(event)" class="space-y-4">
                 <input type="hidden" id="editPaymentMethodId">
                 <div>
-                    <label class="block text-sm font-bold text-gray-800 mb-1.5">Nama metode</label>
-                    <input type="text" id="pmName" required placeholder="Contoh: Dana / COD / Transfer BCA" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9B2226] focus:outline-none text-sm">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <label class="block text-sm font-bold text-gray-800">Nama metode</label>
+                        <div class="inline-flex rounded-xl bg-gray-100 p-1">
+                            <button type="button" id="pmKindCodBtn" onclick="selectPaymentKind('COD')" class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-gray-900 shadow-2xs">COD</button>
+                            <button type="button" id="pmKindTransferBtn" onclick="selectPaymentKind('Transfer')" class="px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-gray-600 hover:text-gray-900">Transfer</button>
+                        </div>
+                    </div>
+                    <input type="text" id="pmName" oninput="syncPaymentKindUiFromInput()" required placeholder="Contoh: Dana / COD / Transfer BCA" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9B2226] focus:outline-none text-sm">
                 </div>
                 <div>
                     <label class="block text-sm font-bold text-gray-800 mb-1.5">Instruksi pembayaran</label>
                     <textarea id="pmInstruction" rows="3" required placeholder="Contoh: Transfer ke nomor DANA sesuai total tagihan" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9B2226] focus:outline-none text-sm"></textarea>
                 </div>
-                <div>
-                    <label class="block text-sm font-bold text-gray-800 mb-1.5">Nama bank / e-wallet (opsional)</label>
-                    <input type="text" id="pmBankName" placeholder="Contoh: Dana / BNI / BCA" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9B2226] focus:outline-none text-sm">
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-gray-800 mb-1.5">Nama pemilik rekening (opsional)</label>
-                    <input type="text" id="pmAccountHolder" placeholder="Contoh: Muhammad Wahyu Ramadhan" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9B2226] focus:outline-none text-sm">
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-gray-800 mb-1.5">Nomor rekening / HP (opsional)</label>
-                    <input type="text" id="pmAccountNumber" placeholder="Contoh: 085136863449" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9B2226] focus:outline-none text-sm">
+                <div id="pmTransferFieldsWrapper" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-800 mb-1.5">Nama bank / e-wallet (opsional)</label>
+                        <input type="text" id="pmBankName" placeholder="Contoh: Dana / BNI / BCA" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9B2226] focus:outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-800 mb-1.5">Nama pemilik rekening (opsional)</label>
+                        <input type="text" id="pmAccountHolder" placeholder="Contoh: Muhammad Wahyu Ramadhan" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9B2226] focus:outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-800 mb-1.5">Nomor rekening / HP (opsional)</label>
+                        <input type="text" id="pmAccountNumber" placeholder="Contoh: 085136863449" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9B2226] focus:outline-none text-sm">
+                    </div>
                 </div>
                 <div class="pt-1">
                     <label class="inline-flex items-center space-x-2.5 cursor-pointer">
@@ -1003,7 +1011,7 @@
             </form>
         </div>
     </div>
-
+    
     <!-- 6. Add Voucher Modal -->
     <div id="voucherModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 relative">
