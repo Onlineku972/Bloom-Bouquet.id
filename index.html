@@ -3648,15 +3648,20 @@
             return line;
         }
 
-        function populatePaymentDropdown(shippingMethod) {
+  function populatePaymentDropdown(shippingMethod) {
             const paySelect = document.getElementById('custPaymentMethod');
             const hintEl = document.getElementById('shippingPaymentHint');
             paySelect.innerHTML = '';
 
             const isCourier = shippingMethod === 'CURIR';
             if (hintEl) {
-                if (isCourier) hintEl.classList.remove('hidden');
-                else hintEl.classList.add('hidden');
+                if (isCourier) {
+                    hintEl.innerHTML = `<i class="fa-solid fa-circle-info mr-1"></i>Pengiriman Kurir Toko hanya menampilkan metode pembayaran <b>Transfer</b> aktif.`;
+                    hintEl.classList.remove('hidden');
+                } else {
+                    hintEl.innerHTML = `<i class="fa-solid fa-circle-info mr-1"></i>Ambil Sendiri di Toko (Pickup) menampilkan metode <b>Transfer</b> dan <b>COD</b> aktif.`;
+                    hintEl.classList.remove('hidden');
+                }
             }
 
             const activeMethods = (appState.paymentMethods || []).filter(m => m.active);
@@ -3664,7 +3669,14 @@
             activeMethods.forEach(pm => {
                 const upperName = String(pm.name || '').toUpperCase();
                 const isCodMethod = pm.isDefaultCod || upperName === 'COD' || upperName.includes('BAYAR DI TEMPAT') || upperName.includes('CASH ON DELIVERY');
+
+                // Kurir Toko (+ Ongkir): sembunyikan COD, hanya tampilkan Transfer
                 if (isCourier && isCodMethod) return;
+
+                // Pickup (Gratis): hanya tampilkan Transfer dan COD
+                if (!isCourier && !isCodMethod && !upperName.includes('TRANSFER') && !upperName.includes('BANK') && !upperName.includes('DANA') && !pm.accountNumber) {
+                    return;
+                }
 
                 if (pm.isDefaultBankGroup || upperName === 'TRANSFER BANK') {
                     if (Array.isArray(appState.banks) && appState.banks.length > 0) {
@@ -3707,7 +3719,7 @@
 
             handlePaymentMethodChange();
         }
-
+        
         function handleShippingMethodChange() {
             const shippingMethod = document.getElementById('custShippingMethod').value;
             populatePaymentDropdown(shippingMethod);
@@ -4223,6 +4235,55 @@
             }).join('');
         }
 
+function selectPaymentKind(kind) {
+            const nameEl = document.getElementById('pmName');
+            const instrEl = document.getElementById('pmInstruction');
+            if (!nameEl) return;
+
+            if (kind === 'COD') {
+                nameEl.value = 'COD';
+                if (instrEl && !instrEl.value.trim()) {
+                    instrEl.value = 'Cash on Delivery (bayar di tempat)';
+                }
+                document.getElementById('pmBankName').value = '';
+                document.getElementById('pmAccountHolder').value = '';
+                document.getElementById('pmAccountNumber').value = '';
+            } else {
+                const curr = nameEl.value.trim().toUpperCase();
+                if (!curr || curr === 'COD') {
+                    nameEl.value = 'Transfer';
+                }
+                if (instrEl && (!instrEl.value.trim() || instrEl.value.trim().toLowerCase().includes('bayar di tempat'))) {
+                    instrEl.value = 'Transfer ke rekening tujuan sesuai total tagihan.';
+                }
+            }
+            syncPaymentKindUiFromInput();
+        }
+
+        function syncPaymentKindUiFromInput() {
+            const nameVal = (document.getElementById('pmName')?.value || '').trim().toUpperCase();
+            const isCod = nameVal === 'COD' || nameVal.includes('BAYAR DI TEMPAT') || nameVal.includes('CASH ON DELIVERY');
+
+            const codBtn = document.getElementById('pmKindCodBtn');
+            const trfBtn = document.getElementById('pmKindTransferBtn');
+            const trfFields = document.getElementById('pmTransferFieldsWrapper');
+
+            if (codBtn && trfBtn) {
+                if (isCod) {
+                    codBtn.className = "px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-gray-900 shadow-2xs";
+                    trfBtn.className = "px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-gray-600 hover:text-gray-900";
+                } else {
+                    trfBtn.className = "px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-gray-900 shadow-2xs";
+                    codBtn.className = "px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer text-gray-600 hover:text-gray-900";
+                }
+            }
+
+            if (trfFields) {
+                if (isCod) trfFields.classList.add('hidden');
+                else trfFields.classList.remove('hidden');
+            }
+        }
+
         function openPaymentMethodModal(pmId = null) {
             const titleEl = document.getElementById('paymentMethodModalTitle');
             const editIdEl = document.getElementById('editPaymentMethodId');
@@ -4248,6 +4309,7 @@
                 document.getElementById('pmAccountNumber').value = "";
                 document.getElementById('pmActive').checked = true;
             }
+            syncPaymentKindUiFromInput();
             document.getElementById('paymentMethodModal').classList.remove('hidden');
         }
 
