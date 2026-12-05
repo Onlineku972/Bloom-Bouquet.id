@@ -6,6 +6,8 @@
     <title>Bloom & Bouquet — Eksklusif & Segar Setiap Hari</title>
     <link rel="icon" type="image/png" href="./logo.png" />
     <link rel="apple-touch-icon" href="./logo.png" />
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#e11d48">    
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         window.tailwind = window.tailwind || {};
@@ -63,6 +65,15 @@
             scrollbar-width: none;
         }
     </style>
+    <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch((err) => {
+        console.warn('Registrasi Service Worker gagal:', err);
+      });
+    });
+  }
+</script>
 </head>
 <body class="bg-gray-50 text-gray-800 antialiased min-h-screen flex flex-col justify-between">
 
@@ -108,7 +119,7 @@
 
             <div class="flex items-center space-x-2.5 sm:space-x-3">
                 <!-- IKON PUTAR OTOMATIS SINKRONISASI -->
-                <button type="button" id="liveSyncPill" onclick="pollCloudStateSmart(true)" class="w-9 h-9 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-700 flex items-center justify-center transition cursor-pointer" title="Sinkronisasi Spreadsheet Aktif">
+                <button type="button" id="liveSyncPill" onclick="pollCloudStateSmart(true)" class="w-9 h-9 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-700 flex items-center justify-center transition cursor-pointer" title="Sinkronisasi Spreadsheet Aktif (1 Detik)">
                     <i id="liveSyncIcon" class="fa-solid fa-arrows-rotate text-xs animate-spin-slow"></i>
                 </button>
 
@@ -452,7 +463,7 @@
                     </div>
                     <div>
                         <h2 class="font-serif text-2xl font-bold text-gray-900">Admin Control Panel</h2>
-                        <p class="text-xs text-gray-500">Login sebagai: <strong id="loggedInAdminLabel" class="text-emerald-600">-</strong> · Tersinkronisasi ke Google Spreadsheet</p>
+                        <p class="text-xs text-gray-500">Login sebagai: <strong id="loggedInAdminLabel" class="text-emerald-600">-</strong> · Tersinkronisasi ke Google Spreadsheet (1 Detik)</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
@@ -522,13 +533,13 @@
                 <div id="adminOrdersContainer" class="space-y-6"></div>
             </div>
 
-            <!-- ADMIN TAB 3: METODE PEMBAYARAN -->
+            <!-- ADMIN TAB 3: METODE PEMBAYARAN (BERSIH TANPA PENGATURAN COD & TABEL REKENING) -->
             <div id="tab-payments" class="admin-tab-content hidden">
                 <div class="bg-white rounded-3xl shadow-sm border border-gray-200/80 p-6 sm:p-8 space-y-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <h3 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900">Kelola Metode Pembayaran</h3>
-                            <p class="text-xs text-gray-500 mt-1">Tombol Aktif/Nonaktif langsung mengatur pilihan pembayaran di halaman checkout pelanggan.</p>
+                            <p class="text-xs text-gray-500 mt-1">Tombol Aktif/Nonaktif langsung mengatur pilihan pembayaran (termasuk DANA & transfer) di halaman checkout pelanggan.</p>
                         </div>
                         <button type="button" onclick="openPaymentMethodModal()" class="px-5 py-2.5 bg-[#9f2339] hover:bg-[#861c2f] text-white text-sm font-semibold rounded-full shadow-sm transition flex items-center justify-center space-x-2 cursor-pointer self-start sm:self-auto">
                             <i class="fa-solid fa-plus text-xs"></i><span>Tambah Metode</span>
@@ -536,48 +547,6 @@
                     </div>
 
                     <div id="paymentMethodsList" class="space-y-4"></div>
-
-                    <hr class="border-gray-100 my-6">
-
-                    <div class="space-y-4">
-                        <h4 class="font-bold text-gray-900 text-base">Pengaturan COD &amp; Rekening Transfer Bank</h4>
-
-                        <div class="bg-[#faf6f6] rounded-2xl p-5 flex items-center justify-between border border-rose-100/60">
-                            <div>
-                                <h5 class="font-bold text-gray-900 text-sm sm:text-base">Bayar di Tempat (COD)</h5>
-                                <p class="text-xs text-gray-500 mt-0.5">Izinkan pembayaran saat pesanan diterima</p>
-                            </div>
-                            <label class="inline-flex items-center cursor-pointer">
-                                <input type="checkbox" id="codToggle" onchange="toggleCodSetting(this)" class="w-5 h-5 rounded accent-[#9f2339] cursor-pointer">
-                            </label>
-                        </div>
-
-                        <div class="pt-3 space-y-4">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div>
-                                    <h4 class="font-bold text-gray-900 text-base">Daftar Rekening Transfer Bank</h4>
-                                    <p class="text-xs text-gray-500 mt-0.5">Otomatis tersinkronisasi ke tab <b>Daftar Rekening Bank</b> di Google Spreadsheet.</p>
-                                </div>
-                                <button type="button" onclick="openBankModal()" class="px-5 py-2.5 bg-[#9f2339] hover:bg-[#861c2f] text-white text-sm font-semibold rounded-full shadow-sm transition flex items-center justify-center space-x-2 cursor-pointer self-start sm:self-auto">
-                                    <i class="fa-solid fa-plus text-xs"></i><span>Tambah Rekening</span>
-                                </button>
-                            </div>
-
-                            <div class="overflow-x-auto rounded-xl border border-gray-100">
-                                <table class="w-full text-left border-collapse">
-                                    <thead>
-                                        <tr class="bg-[#faf6f6] text-gray-800 text-xs sm:text-sm font-bold border-b border-gray-200/70">
-                                            <th class="py-3.5 px-5">Bank</th>
-                                            <th class="py-3.5 px-5">Nomor Rekening</th>
-                                            <th class="py-3.5 px-5">Atas Nama</th>
-                                            <th class="py-3.5 px-5">Aksi Hapus</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="bankTableBody" class="divide-y divide-gray-100 text-sm"></tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
 
@@ -931,7 +900,7 @@
                                 </div>
                             </div>
                             <select id="custPaymentMethod" onchange="handlePaymentMethodChange()" class="w-full px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-brand-500 focus:outline-none text-sm bg-white"></select>
-                            <p id="shippingPaymentHint" class="text-[11px] text-amber-700 mt-1.5 hidden"><i class="fa-solid fa-circle-info mr-1"></i>Pengiriman Kurir Toko hanya mendukung pembayaran via Transfer.</p>
+                            <p id="shippingPaymentHint" class="text-[11px] text-amber-700 mt-1.5 hidden"><i class="fa-solid fa-circle-info mr-1"></i>Pengiriman Kurir Toko hanya mendukung pembayaran non-tunai / transfer.</p>
                             <p id="paymentInstructionPreview" class="text-xs text-gray-500 mt-1.5 hidden bg-rose-50/70 border border-rose-100 rounded-xl px-3 py-2"></p>
                         </div>
                     </div>
@@ -1012,28 +981,28 @@
                 <input type="hidden" id="editPaymentMethodId">
                 <div>
                     <label class="block text-sm font-bold text-gray-800 mb-1.5">Nama metode</label>
-                    <input type="text" id="pmName" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm">
+                    <input type="text" id="pmName" required placeholder="Contoh: Dana / BCA / COD" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm">
                 </div>
                 <div>
                     <label class="block text-sm font-bold text-gray-800 mb-1.5">Instruksi pembayaran</label>
-                    <textarea id="pmInstruction" rows="3" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm"></textarea>
+                    <textarea id="pmInstruction" rows="3" required placeholder="Contoh: Transfer ke nomor DANA sesuai total tagihan" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm"></textarea>
                 </div>
                 <div>
-                    <label class="block text-sm font-bold text-gray-800 mb-1.5">Nama bank (opsional)</label>
-                    <input type="text" id="pmBankName" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm">
+                    <label class="block text-sm font-bold text-gray-800 mb-1.5">Nama bank / e-wallet (opsional)</label>
+                    <input type="text" id="pmBankName" placeholder="Contoh: DANA / BNI / BCA" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm">
                 </div>
                 <div>
                     <label class="block text-sm font-bold text-gray-800 mb-1.5">Nama pemilik rekening (opsional)</label>
-                    <input type="text" id="pmAccountHolder" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm">
+                    <input type="text" id="pmAccountHolder" placeholder="Contoh: Muhammad Wahyu Ramadhan" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm">
                 </div>
                 <div>
-                    <label class="block text-sm font-bold text-gray-800 mb-1.5">Nomor rekening (opsional)</label>
-                    <input type="text" id="pmAccountNumber" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm">
+                    <label class="block text-sm font-bold text-gray-800 mb-1.5">Nomor rekening / HP (opsional)</label>
+                    <input type="text" id="pmAccountNumber" placeholder="Contoh: 085136863449" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm">
                 </div>
                 <div class="pt-1">
                     <label class="inline-flex items-center space-x-2.5 cursor-pointer">
                         <input type="checkbox" id="pmActive" checked class="w-4 h-4 rounded accent-[#9f2339] cursor-pointer">
-                        <span class="text-sm font-medium text-gray-800">Aktif</span>
+                        <span class="text-sm font-medium text-gray-800">Aktif (Tampilkan di Checkout Pelanggan)</span>
                     </label>
                 </div>
                 <button type="submit" class="w-full py-3.5 bg-[#9f2339] hover:bg-[#861c2f] text-white font-semibold rounded-xl text-sm transition shadow-md cursor-pointer mt-2">Simpan Metode Pembayaran</button>
@@ -1041,30 +1010,7 @@
         </div>
     </div>
 
-    <!-- 6. Add Bank Modal -->
-    <div id="bankModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 relative">
-            <button type="button" onclick="toggleBankModal(false)" class="absolute top-6 right-6 text-gray-500 hover:text-gray-800 cursor-pointer"><i class="fa-solid fa-xmark text-xl"></i></button>
-            <h3 class="font-serif text-2xl font-bold text-gray-900 mb-6">Tambah Rekening Bank</h3>
-            <form onsubmit="handleBankFormSubmit(event)" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-bold text-gray-800 mb-1.5">Bank</label>
-                    <input type="text" id="bankName" required placeholder="Contoh: BNI / BCA / BRI / Mandiri" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm">
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-gray-800 mb-1.5">Nomor rekening</label>
-                    <input type="text" id="bankNumber" required placeholder="Masukkan nomor rekening" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm">
-                </div>
-                <div>
-                    <label class="block text-sm font-bold text-gray-800 mb-1.5">Atas nama</label>
-                    <input type="text" id="bankHolder" required placeholder="Masukkan nama pemilik rekening" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-[#9f2339] focus:outline-none text-sm">
-                </div>
-                <button type="submit" id="saveBankSubmitBtn" class="w-full py-3.5 bg-[#9f2339] hover:bg-[#861c2f] text-white font-semibold rounded-xl text-sm transition shadow-md cursor-pointer mt-2">Simpan Rekening</button>
-            </form>
-        </div>
-    </div>
-
-    <!-- 7. Add Voucher Modal -->
+    <!-- 6. Add Voucher Modal -->
     <div id="voucherModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 relative">
             <button type="button" onclick="toggleVoucherModal(false)" class="absolute top-6 right-6 text-gray-500 hover:text-gray-800 cursor-pointer"><i class="fa-solid fa-xmark text-xl"></i></button>
@@ -1098,7 +1044,7 @@
         </div>
     </div>
 
-    <!-- 8. Add/Edit Chat Template Modal -->
+    <!-- 7. Add/Edit Chat Template Modal -->
     <div id="chatTemplateModal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-start sm:items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-8 relative my-auto max-h-[92vh] overflow-y-auto">
             <button type="button" onclick="toggleChatTemplateModal(false)" class="absolute top-6 right-6 text-gray-500 hover:text-gray-800 cursor-pointer"><i class="fa-solid fa-xmark text-xl"></i></button>
@@ -1128,7 +1074,7 @@
         </div>
     </div>
 
-    <!-- 9. Printable Receipt Container -->
+    <!-- 8. Printable Receipt Container -->
     <div id="printableReceipt" class="hidden p-8 bg-white max-w-xl mx-auto text-gray-800 font-sans"></div>
 
     <!-- JAVASCRIPT LOGIC -->
@@ -1141,6 +1087,7 @@
         const CLIENT_DEVICE_ID_KEY = 'bloom_client_device_id_v3';
         const ADMIN_SESSION_STORAGE_KEY = 'bloom_admin_session_v3';
         const SCRIPT_URL_SESSION_KEY = 'bloom_script_url_v3';
+        const LOCAL_CACHE_STORAGE_KEY = 'bloom_store_cache_v1';
 
         const DEFAULT_CHAT_TEMPLATES = [
             {
@@ -1196,6 +1143,67 @@
         }
 
         /* =========================================================================
+           INSTANT LOCALSTORAGE CACHE (MEMBUKA HALAMAN INSTAN TANPA TUNGGU JARINGAN)
+           ========================================================================= */
+        function saveStoreCacheToLocal() {
+            try {
+                const cachePayload = {
+                    driveFolderId: appState.driveFolderId,
+                    storeName: appState.storeName,
+                    storeSlogan: appState.storeSlogan,
+                    storeStatus: appState.storeStatus,
+                    storeWhatsapp: appState.storeWhatsapp,
+                    storeAddress: appState.storeAddress,
+                    storeHours: appState.storeHours,
+                    storeLogo: appState.storeLogo,
+                    shippingRate: appState.shippingRate,
+                    codActive: appState.codActive,
+                    paymentMethods: appState.paymentMethods,
+                    products: appState.products,
+                    banks: appState.banks,
+                    vouchers: appState.vouchers,
+                    chatTemplates: appState.chatTemplates,
+                    publicOrderSummaries: appState.publicOrderSummaries,
+                    customerOrderHistory: appState.customerOrderHistory
+                };
+                localStorage.setItem(LOCAL_CACHE_STORAGE_KEY, JSON.stringify(cachePayload));
+            } catch (e) {}
+        }
+
+        function hydrateFromLocalCache() {
+            try {
+                const raw = localStorage.getItem(LOCAL_CACHE_STORAGE_KEY);
+                if (!raw) return false;
+                const cached = JSON.parse(raw);
+                if (!cached || typeof cached !== 'object') return false;
+
+                appState = {
+                    ...appState,
+                    driveFolderId: cached.driveFolderId || appState.driveFolderId,
+                    storeName: cached.storeName || appState.storeName,
+                    storeSlogan: cached.storeSlogan || appState.storeSlogan,
+                    storeStatus: cached.storeStatus || appState.storeStatus,
+                    storeWhatsapp: cached.storeWhatsapp !== undefined ? cached.storeWhatsapp : appState.storeWhatsapp,
+                    storeAddress: cached.storeAddress !== undefined ? cached.storeAddress : appState.storeAddress,
+                    storeHours: cached.storeHours !== undefined ? cached.storeHours : appState.storeHours,
+                    storeLogo: cached.storeLogo !== undefined ? cached.storeLogo : appState.storeLogo,
+                    shippingRate: cached.shippingRate !== undefined ? cached.shippingRate : appState.shippingRate,
+                    codActive: cached.codActive !== undefined ? cached.codActive : appState.codActive,
+                    paymentMethods: Array.isArray(cached.paymentMethods) && cached.paymentMethods.length > 0 ? cached.paymentMethods : appState.paymentMethods,
+                    products: Array.isArray(cached.products) ? cached.products : appState.products,
+                    banks: Array.isArray(cached.banks) ? cached.banks : appState.banks,
+                    vouchers: Array.isArray(cached.vouchers) ? cached.vouchers.map(normalizeVoucher) : appState.vouchers,
+                    chatTemplates: Array.isArray(cached.chatTemplates) && cached.chatTemplates.length > 0 ? cached.chatTemplates : appState.chatTemplates,
+                    publicOrderSummaries: Array.isArray(cached.publicOrderSummaries) ? cached.publicOrderSummaries : appState.publicOrderSummaries,
+                    customerOrderHistory: Array.isArray(cached.customerOrderHistory) ? cached.customerOrderHistory : appState.customerOrderHistory
+                };
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        /* =========================================================================
            ANTREAN PENGIRIMAN PESANAN KE SPREADSHEET (CONCURRENT & ANTI-GAGAL)
            ========================================================================= */
         let pendingOrdersQueue = [];
@@ -1245,6 +1253,7 @@
                     syncEngine.lastServerVersion = String(result.version);
                 }
 
+                saveStoreCacheToLocal();
                 updateLiveSyncIndicator('active');
                 setTimeout(() => pollCloudStateSmart(true), 200);
             } catch (err) {
@@ -1253,7 +1262,7 @@
             } finally {
                 isFlushingOrders = false;
                 if (pendingOrdersQueue.length > 0) {
-                    setTimeout(flushPendingOrdersQueue, 1200);
+                    setTimeout(flushPendingOrdersQueue, 1000);
                 }
             }
         }
@@ -1300,13 +1309,12 @@
                 },
                 {
                     id: 2,
-                    name: "Transfer Bank",
-                    instruction: "Silakan transfer sesuai instruksi rekening toko.",
-                    bankName: "",
-                    accountHolder: "",
-                    accountNumber: "",
-                    active: true,
-                    isDefaultBankGroup: true
+                    name: "Dana",
+                    instruction: "Transfer ke akun DANA sesuai total tagihan pesanan Anda.",
+                    bankName: "DANA",
+                    accountHolder: "Muhammad Wahyu Ramadhan",
+                    accountNumber: "085136863449",
+                    active: true
                 }
             ],
             products: [],
@@ -1529,10 +1537,10 @@
         }
 
         /* =========================================================================
-           ULTRA-FAST DELTA SYNC ENGINE (1.5 DETIK + SERVER VERSION CACHE CHECK)
+           ULTRA-FAST DELTA SYNC ENGINE (1000 MS / 1 DETIK + SERVER VERSION CACHE)
            ========================================================================= */
         const syncEngine = {
-            pollIntervalMs: 1500,
+            pollIntervalMs: 1000,
             timerId: null,
             inFlightFetch: false,
             inFlightPush: false,
@@ -1550,7 +1558,6 @@
                 history: '',
                 homeGallery: '',
                 payments: '',
-                banks: '',
                 chatTemplates: '',
                 adminInputs: ''
             }
@@ -1628,14 +1635,14 @@
 
         async function pollCloudStateSmart(forceNow = false) {
             if (syncEngine.inFlightFetch) return;
-            if (!forceNow && Date.now() - syncEngine.lastMutationTimestamp < 2000) return;
+            if (!forceNow && Date.now() - syncEngine.lastMutationTimestamp < 1500) return;
             if (syncEngine.inFlightPush || syncEngine.pendingPushPayload || isFlushingOrders || pendingOrdersQueue.length > 0) return;
 
             syncEngine.inFlightFetch = true;
             if (forceNow) updateLiveSyncIndicator('syncing');
 
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 6000);
+            const timeoutId = setTimeout(() => controller.abort(), 5000);
 
             try {
                 const targetUrl = getScriptUrl();
@@ -1670,7 +1677,7 @@
 
                 const cloudState = data.state || data;
                 if (cloudState && typeof cloudState === 'object') {
-                    if (forceNow || Date.now() - syncEngine.lastMutationTimestamp >= 2000) {
+                    if (forceNow || Date.now() - syncEngine.lastMutationTimestamp >= 1500) {
                         applyCloudStateWithDiffing(cloudState);
                     }
                     syncEngine.hasLoadedFromCloudOnce = true;
@@ -1822,6 +1829,7 @@
             };
 
             reconcileCustomerOrderHistory(cloudState);
+            saveStoreCacheToLocal();
             renderChangedSectionsOnly(false);
         }
 
@@ -1901,12 +1909,6 @@
                     renderAdminPaymentMethods();
                 }
 
-                const banksSnap = computeDiffHash(appState.banks);
-                if (forceAll || banksSnap !== syncEngine.hashes.banks) {
-                    syncEngine.hashes.banks = banksSnap;
-                    renderAdminBanks();
-                }
-
                 const chatSnap = computeDiffHash(appState.chatTemplates) + '|' + (appState.orders || []).length;
                 if (forceAll || chatSnap !== syncEngine.hashes.chatTemplates) {
                     syncEngine.hashes.chatTemplates = chatSnap;
@@ -1916,7 +1918,6 @@
                 const adminInputsSnap = computeDiffHash({
                     identitySnap,
                     shippingRate: appState.shippingRate,
-                    codActive: appState.codActive,
                     driveFolderId: appState.driveFolderId
                 });
                 if (!isTypingInForm && (forceAll || adminInputsSnap !== syncEngine.hashes.adminInputs)) {
@@ -2024,6 +2025,7 @@
                 adminToken: appState.adminToken || ''
             });
             syncEngine.pendingPushPayload = enrichedPayload;
+            saveStoreCacheToLocal();
             processPushQueue();
         }
 
@@ -2357,7 +2359,6 @@
             document.getElementById('settingStoreHours').value = appState.storeHours || "";
             document.getElementById('settingStoreLogo').value = appState.storeLogo || "";
             document.getElementById('shippingRateInput').value = appState.shippingRate;
-            document.getElementById('codToggle').checked = appState.codActive;
 
             const scriptInput = document.getElementById('settingScriptUrl');
             if (scriptInput) scriptInput.value = getScriptUrl();
@@ -2482,20 +2483,16 @@
 
         function saveToStorage(syncCloud = true, specificActionPayload = null) {
             const snapshot = getStoreSnapshot();
+            saveStoreCacheToLocal();
             renderChangedSectionsOnly(true);
             if (syncCloud) {
                 queueCloudSync(specificActionPayload || { action: "saveStoreState", state: snapshot });
             }
         }
 
-        async function syncBanksToCloud() {
-            queueCloudSync({ action: "saveBanks", banks: appState.banks });
-            return true;
-        }
-
         async function loadStoreFromCloud(isManualTest = false) {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
+            const timeoutId = setTimeout(() => controller.abort(), 7000);
             try {
                 const targetUrl = getScriptUrl();
                 const res = await fetch(buildGetStateUrl(targetUrl, true), {
@@ -2659,10 +2656,13 @@
                 appState.adminToken = sess.token;
             }
 
+            // 1. Render instan dari localStorage cache (0 ms tanpa menunggu jaringan)
+            hydrateFromLocalCache();
             renderChangedSectionsOnly(true);
             updateCartBadge();
             updateHistoryBadges();
 
+            // 2. Sinkronisasi langsung dengan Spreadsheet & mulai polling 1 detik (1000 ms)
             loadStoreFromCloud().finally(() => {
                 startSmartSyncLoop();
             });
@@ -2818,6 +2818,7 @@
                         }
                     });
                     if (data.version) syncEngine.lastServerVersion = String(data.version);
+                    saveStoreCacheToLocal();
                     showToast("Ulasan & Bukti Foto Terkirim!", `Rating ${rating} bintang tersimpan ke Spreadsheet & Drive.`);
                     renderChangedSectionsOnly(true);
                     pollCloudStateSmart(true);
@@ -2922,26 +2923,24 @@
                         const starsRendered = [1, 2, 3, 4, 5].map(n =>
                             `<i class="fa-solid fa-star ${n <= savedRating ? 'text-amber-400' : 'text-gray-300'}"></i>`
                         ).join('');
-                        const photoProofHtml = savedPhotoUrl
-                            ? `<div class="pt-2 flex flex-wrap items-center gap-3">
-                                   <button type="button" onclick="openPhotoLightbox('${savedPhotoUrl}', 'Bukti Foto Ulasan #${cleanId}')" class="group relative inline-block rounded-2xl overflow-hidden border border-emerald-200 shadow-xs cursor-pointer">
-                                       <img src="${savedPhotoUrl}" alt="Bukti Foto Ulasan" class="w-24 h-24 object-cover group-hover:scale-105 transition">
-                                   </button>
-                                   <button type="button" onclick="openPhotoLightbox('${savedPhotoUrl}', 'Bukti Foto Ulasan #${cleanId}')" class="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-indigo-50/90 hover:bg-indigo-100 border border-indigo-200 text-indigo-600 text-xs font-bold transition shadow-2xs cursor-pointer">
-                                       <i class="fa-regular fa-image text-sm"></i>
-                                       <span>Buka Foto Ulasan</span>
-                                   </button>
-                               </div>`
+
+                        const inlinePhotoButtonHtml = savedPhotoUrl
+                            ? `<button type="button" onclick="openPhotoLightbox('${savedPhotoUrl}', 'Bukti Foto Ulasan #${cleanId}')" class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white hover:bg-emerald-100/80 border border-emerald-300 text-emerald-700 text-[11px] font-bold transition shadow-2xs cursor-pointer">
+                                   <i class="fa-regular fa-image"></i>
+                                   <span>Lihat Foto</span>
+                               </button>`
                             : '';
 
                         reviewSectionHtml = `
                             <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold text-emerald-800"><i class="fa-solid fa-circle-check mr-1.5"></i>Ulasan & Bukti Foto Terkirim</span>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-xs font-bold text-emerald-800"><i class="fa-solid fa-circle-check mr-1.5"></i>Ulasan & Bukti Foto Terkirim</span>
+                                        ${inlinePhotoButtonHtml}
+                                    </div>
                                     <div class="flex items-center space-x-1 text-sm">${starsRendered}</div>
                                 </div>
                                 ${ord.review ? `<p class="text-xs text-gray-700 italic">"${ord.review}"</p>` : '<p class="text-[11px] text-gray-500">Terima kasih atas penilaian bintang Anda!</p>'}
-                                ${photoProofHtml}
                             </div>
                         `;
                     } else {
@@ -2984,7 +2983,7 @@
                                     </div>
                                     <button type="button" onclick="openPhotoLightbox(appState.reviewPhotoUrls['${cleanId}'], 'Preview Bukti Foto #${cleanId}')" class="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-indigo-50/90 hover:bg-indigo-100 border border-indigo-200 text-indigo-600 text-xs font-bold transition shadow-2xs cursor-pointer">
                                         <i class="fa-regular fa-image text-sm"></i>
-                                        <span>Lihat</span>
+                                        <span>Lihat Foto</span>
                                     </button>
                                 </div>
 
@@ -3526,38 +3525,31 @@
             }
 
             const activeMethods = (appState.paymentMethods || []).filter(m => m.active);
-            const hasCodMethod = activeMethods.some(m => m.isDefaultCod || m.name.toUpperCase() === 'COD');
-            const hasBankGroupMethod = activeMethods.some(m => m.isDefaultBankGroup || m.name.toLowerCase().includes('transfer bank'));
-
-            if (!isCourier && (appState.codActive || hasCodMethod)) {
-                const codObj = activeMethods.find(m => m.isDefaultCod || m.name.toUpperCase() === 'COD');
-                const opt = document.createElement('option');
-                opt.value = codObj ? codObj.name : "COD";
-                opt.innerText = "COD — Bayar di Tempat (Saat Pesanan Diterima)";
-                opt.setAttribute('data-instruction', codObj ? codObj.instruction : "Pembayaran dilakukan saat pesanan diterima.");
-                opt.setAttribute('data-account', "");
-                paySelect.appendChild(opt);
-            }
-
-            if (hasBankGroupMethod && appState.banks.length > 0) {
-                const bankGroupObj = activeMethods.find(m => m.isDefaultBankGroup || m.name.toLowerCase().includes('transfer bank'));
-                appState.banks.forEach(b => {
-                    const opt = document.createElement('option');
-                    opt.value = `Transfer ${b.name} - ${b.number} (${b.holder})`;
-                    opt.innerText = `Transfer ${b.name} — ${b.number} a.n ${b.holder}`;
-                    opt.setAttribute('data-instruction', bankGroupObj ? bankGroupObj.instruction : "Silakan transfer sesuai nominal tagihan.");
-                    opt.setAttribute('data-account', b.number);
-                    paySelect.appendChild(opt);
-                });
-            }
 
             activeMethods.forEach(pm => {
-                if (pm.isDefaultCod || pm.isDefaultBankGroup) return;
-                if (isCourier && pm.name.toUpperCase().includes('COD')) return;
+                const upperName = String(pm.name || '').toUpperCase();
+                const isCodMethod = pm.isDefaultCod || upperName === 'COD' || upperName.includes('BAYAR DI TEMPAT');
+                if (isCourier && isCodMethod) return;
+
+                if (pm.isDefaultBankGroup || upperName === 'TRANSFER BANK') {
+                    if (Array.isArray(appState.banks) && appState.banks.length > 0) {
+                        appState.banks.forEach(b => {
+                            const opt = document.createElement('option');
+                            opt.value = `Transfer ${b.name} - ${b.number} (${b.holder})`;
+                            opt.innerText = `Transfer ${b.name} — ${b.number} a.n ${b.holder}`;
+                            opt.setAttribute('data-instruction', pm.instruction || "Silakan transfer sesuai nominal tagihan.");
+                            opt.setAttribute('data-account', b.number || "");
+                            paySelect.appendChild(opt);
+                        });
+                    }
+                    return;
+                }
+
                 const opt = document.createElement('option');
                 const detailLabel = pm.accountNumber
-                    ? `${pm.name}${pm.bankName ? ' (' + pm.bankName + ')' : ''} — ${pm.accountNumber}${pm.accountHolder ? ' a.n ' + pm.accountHolder : ''}`
+                    ? `${pm.name}${pm.bankName && pm.bankName.toLowerCase() !== pm.name.toLowerCase() ? ' (' + pm.bankName + ')' : ''} — ${pm.accountNumber}${pm.accountHolder ? ' a.n ' + pm.accountHolder : ''}`
                     : `${pm.name}${pm.bankName ? ' (' + pm.bankName + ')' : ''}`;
+
                 opt.value = detailLabel;
                 opt.innerText = detailLabel;
                 opt.setAttribute('data-instruction', pm.instruction || "");
@@ -3756,6 +3748,7 @@
 
             appState.orders.unshift(newOrder);
             appState.customerOrderHistory.unshift(newOrder);
+            saveStoreCacheToLocal();
             updateHistoryBadges();
 
             appState.cart = [];
@@ -3925,24 +3918,21 @@
                         `<i class="fa-solid fa-star ${n <= ratingNum ? 'text-amber-400' : 'text-gray-300'}"></i>`
                     ).join('');
                     const photoAdminHtml = photoUrl
-                        ? `<div class="pt-2 flex flex-wrap items-center gap-3">
-                               <button type="button" onclick="openPhotoLightbox('${photoUrl}', 'Bukti Foto Pesanan #${ord.id}')" class="inline-block rounded-xl overflow-hidden border border-amber-200 cursor-pointer">
-                                   <img src="${photoUrl}" alt="Bukti Foto" class="w-16 h-16 object-cover">
-                               </button>
-                               <button type="button" onclick="openPhotoLightbox('${photoUrl}', 'Bukti Foto Pesanan #${ord.id}')" class="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-indigo-50/90 hover:bg-indigo-100 border border-indigo-200 text-indigo-600 text-xs font-bold transition shadow-2xs cursor-pointer">
-                                   <i class="fa-regular fa-image text-sm"></i>
-                                   <span>Buka Foto</span>
-                               </button>
-                           </div>`
+                        ? `<button type="button" onclick="openPhotoLightbox('${photoUrl}', 'Bukti Foto Pesanan #${ord.id}')" class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-white hover:bg-amber-100/80 border border-amber-300 text-amber-800 text-[11px] font-bold transition shadow-2xs cursor-pointer">
+                               <i class="fa-regular fa-image"></i>
+                               <span>Lihat Foto</span>
+                           </button>`
                         : '';
                     reviewAdminBox = `
                         <div class="mt-4 bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-1.5">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-amber-900">Rating & Ulasan Pembeli:</span>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-xs font-bold text-amber-900">Rating & Ulasan Pembeli:</span>
+                                    ${photoAdminHtml}
+                                </div>
                                 <div class="flex items-center space-x-1 text-xs">${starsHtml} <span class="font-bold text-amber-800 ml-1">(${ratingNum}/5)</span></div>
                             </div>
                             ${ord.review ? `<p class="text-xs text-gray-700 italic">"${ord.review}"</p>` : '<p class="text-[11px] text-gray-500">Pelanggan memberikan rating tanpa komentar.</p>'}
-                            ${photoAdminHtml}
                         </div>
                     `;
                 }
@@ -4036,7 +4026,7 @@
         }
 
         /* ==========================================
-           KELOLA METODE PEMBAYARAN & REKENING BANK
+           KELOLA METODE PEMBAYARAN (EDIT, AKTIF/NONAKTIF, HAPUS)
            ========================================== */
         function renderAdminPaymentMethods() {
             const container = document.getElementById('paymentMethodsList');
@@ -4128,9 +4118,8 @@
                 const idx = appState.paymentMethods.findIndex(m => m.id === Number(editId));
                 if (idx !== -1) {
                     appState.paymentMethods[idx] = { ...appState.paymentMethods[idx], ...pmData };
-                    if (appState.paymentMethods[idx].isDefaultCod) {
+                    if (appState.paymentMethods[idx].isDefaultCod || pmData.name.toUpperCase() === 'COD') {
                         appState.codActive = pmData.active;
-                        document.getElementById('codToggle').checked = pmData.active;
                     }
                     showToast("Metode Diperbarui!", pmData.name);
                 }
@@ -4152,7 +4141,6 @@
             pm.active = !pm.active;
             if (pm.isDefaultCod || pm.name.toUpperCase() === 'COD') {
                 appState.codActive = pm.active;
-                document.getElementById('codToggle').checked = pm.active;
             }
             saveToStorage(true, { action: "savePaymentMethods", paymentMethods: appState.paymentMethods, codActive: appState.codActive });
             showToast(pm.active ? "Metode Diaktifkan" : "Metode Dinonaktifkan", pm.name);
@@ -4163,90 +4151,11 @@
             if (!pm) return;
             if (!confirm(`Yakin ingin menghapus metode pembayaran "${pm.name}"?`)) return;
             appState.paymentMethods = appState.paymentMethods.filter(m => m.id !== pmId);
-            if (pm.isDefaultCod) {
+            if (pm.isDefaultCod || pm.name.toUpperCase() === 'COD') {
                 appState.codActive = false;
-                document.getElementById('codToggle').checked = false;
             }
             saveToStorage(true, { action: "savePaymentMethods", paymentMethods: appState.paymentMethods, codActive: appState.codActive });
             showToast("Metode Dihapus", `${pm.name} telah dihapus.`);
-        }
-
-        function toggleCodSetting(checkbox) {
-            appState.codActive = checkbox.checked;
-            const codMethod = appState.paymentMethods.find(m => m.isDefaultCod || m.name.toUpperCase() === 'COD');
-            if (codMethod) {
-                codMethod.active = checkbox.checked;
-            }
-            saveToStorage(true, { action: "savePaymentMethods", paymentMethods: appState.paymentMethods, codActive: appState.codActive });
-            showToast("Pengaturan COD", checkbox.checked ? "COD Diaktifkan" : "COD Dinonaktifkan");
-        }
-
-        function renderAdminBanks() {
-            const tbody = document.getElementById('bankTableBody');
-            if (!tbody) return;
-            if (!appState.banks || appState.banks.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-gray-400 text-xs">Belum ada rekening bank terdaftar di Spreadsheet.</td></tr>`;
-                return;
-            }
-            tbody.innerHTML = appState.banks.map(b => `
-                <tr class="hover:bg-gray-50/70 transition">
-                    <td class="py-3.5 px-5 font-medium text-gray-800">${b.name}</td>
-                    <td class="py-3.5 px-5 text-gray-800">${b.number}</td>
-                    <td class="py-3.5 px-5 text-gray-800">${b.holder}</td>
-                    <td class="py-3.5 px-5">
-                        <button type="button" onclick="deleteBank(${b.id})" class="px-4 py-1.5 rounded-full border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition cursor-pointer">
-                            Hapus
-                        </button>
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        function openBankModal() {
-            document.getElementById('bankName').value = "";
-            document.getElementById('bankNumber').value = "";
-            document.getElementById('bankHolder').value = "";
-            document.getElementById('bankModal').classList.remove('hidden');
-        }
-
-        function toggleBankModal(show) {
-            const modal = document.getElementById('bankModal');
-            if (show) modal.classList.remove('hidden');
-            else modal.classList.add('hidden');
-        }
-
-        async function handleBankFormSubmit(e) {
-            e.preventDefault();
-            const submitBtn = document.getElementById('saveBankSubmitBtn');
-            const newBank = {
-                id: Date.now(),
-                name: document.getElementById('bankName').value.trim().toUpperCase(),
-                number: document.getElementById('bankNumber').value.trim(),
-                holder: document.getElementById('bankHolder').value.trim()
-            };
-
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.innerText = "Menyimpan...";
-            }
-
-            appState.banks.push(newBank);
-            saveToStorage(true, { action: "saveBanks", banks: appState.banks });
-            toggleBankModal(false);
-
-            if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.innerText = "Simpan Rekening";
-            }
-
-            showToast("Rekening Tersimpan!", `${newBank.name} (${newBank.number}) disinkronkan ke Spreadsheet.`);
-        }
-
-        async function deleteBank(bankId) {
-            if (!confirm("Yakin ingin menghapus rekening ini?")) return;
-            appState.banks = appState.banks.filter(b => b.id !== bankId);
-            saveToStorage(true, { action: "saveBanks", banks: appState.banks });
-            showToast("Rekening Dihapus", "Daftar Rekening Bank diperbarui di Spreadsheet.");
         }
 
         /* ==========================================
@@ -4357,28 +4266,21 @@
             const code = document.getElementById('vCode').value.trim().toUpperCase();
             const type = document.getElementById('vType').value;
             const discount = Number(document.getElementById('vDiscount').value);
-            const min = Number(document.getElementById('vMin').value) || 0;
-            const quota = Number(document.getElementById('vQuota').value) || 1;
+            const min = Number(document.getElementById('vMin').value);
+            const quota = Number(document.getElementById('vQuota').value);
 
-            if (!code || discount <= 0) {
-                showToast("Input Tidak Lengkap", "Isi kode voucher dan nilai diskon dengan benar.", true);
-                return;
-            }
-            if (type === 'percent' && discount > 100) {
-                showToast("Diskon Persen Maksimal 100%", "Masukkan angka persentase antara 1 - 100.", true);
-                return;
-            }
+            if (!code || discount <= 0) return;
 
             const existingIdx = appState.vouchers.findIndex(v => String(v.code || '').toUpperCase() === code);
-            const newVoucherObj = { code, type, discount, min, quota, used: 0 };
+            const voucherObj = normalizeVoucher({ code, type, discount, min, quota, used: 0 });
 
             if (existingIdx !== -1) {
-                newVoucherObj.used = Number(appState.vouchers[existingIdx].used) || 0;
-                appState.vouchers[existingIdx] = newVoucherObj;
-                showToast("Voucher Diperbarui!", `Kode "${code}" berhasil diperbarui.`);
+                voucherObj.used = Number(appState.vouchers[existingIdx].used) || 0;
+                appState.vouchers[existingIdx] = voucherObj;
+                showToast("Voucher Diperbarui!", `Kode ${code} telah diperbarui.`);
             } else {
-                appState.vouchers.push(newVoucherObj);
-                showToast("Voucher Dibuat!", `Kode "${code}" langsung aktif di halaman pelanggan.`);
+                appState.vouchers.push(voucherObj);
+                showToast("Voucher Dibuat!", `Kode ${code} langsung tampil di halaman pelanggan.`);
             }
 
             saveToStorage(true, { action: "saveVouchers", vouchers: appState.vouchers });
@@ -4386,42 +4288,39 @@
         }
 
         function deleteVoucher(idx) {
-            const v = appState.vouchers[idx];
-            if (!v) return;
-            if (!confirm(`Yakin ingin menghapus voucher "${v.code}"?`)) return;
+            const target = appState.vouchers[idx];
+            if (!target) return;
+            if (!confirm(`Yakin ingin menghapus voucher "${target.code}"?`)) return;
             appState.vouchers.splice(idx, 1);
             saveToStorage(true, { action: "saveVouchers", vouchers: appState.vouchers });
-            showToast("Voucher Dihapus", `Voucher "${v.code}" telah dihapus.`);
+            showToast("Voucher Dihapus", `Kode ${target.code} telah dihapus.`);
         }
 
         /* ==========================================
-           TEMPLATE CHAT PEMBELI
+           KELOLA TEMPLATE CHAT PEMBELI & SHARE KE WHATSAPP
            ========================================== */
         function renderAdminChatTemplates() {
             const container = document.getElementById('chatTemplatesContainer');
-            const targetSelect = document.getElementById('chatTargetOrderSelect');
+            const orderSelect = document.getElementById('chatTargetOrderSelect');
             if (!container) return;
 
-            if (targetSelect) {
-                const prevVal = targetSelect.value;
-                targetSelect.innerHTML = `<option value="">-- Umum (Pilih Kontak di WA) --</option>`;
-                (appState.orders || []).forEach(ord => {
-                    const opt = document.createElement('option');
-                    opt.value = ord.id;
-                    opt.innerText = `#${ord.id} — ${ord.customer.name} (${ord.customer.phone})`;
-                    targetSelect.appendChild(opt);
-                });
-                if (prevVal) targetSelect.value = prevVal;
+            if (orderSelect) {
+                const prevVal = orderSelect.value;
+                orderSelect.innerHTML = `<option value="">-- Umum (Pilih Kontak di WA) --</option>` +
+                    (appState.orders || []).map(ord => `
+                        <option value="${ord.id}">#${ord.id} — ${ord.customer.name} (${ord.customer.phone})</option>
+                    `).join('');
+                if (prevVal) orderSelect.value = prevVal;
             }
 
-            const templates = appState.chatTemplates || [];
+            const templates = appState.chatTemplates || DEFAULT_CHAT_TEMPLATES;
             if (templates.length === 0) {
-                container.innerHTML = `<div class="col-span-full py-10 text-center text-gray-400 text-xs border border-dashed border-gray-200 rounded-2xl">Belum ada template chat. Klik "+ Tambah Template" untuk membuat pesan cepat.</div>`;
+                container.innerHTML = `<div class="col-span-full py-10 text-center text-gray-400 text-xs">Belum ada template chat. Klik "Tambah Template" untuk membuat pesan cepat.</div>`;
                 return;
             }
 
             container.innerHTML = templates.map(tpl => `
-                <div class="rounded-2xl border border-gray-200 bg-gray-50/40 p-5 flex flex-col justify-between gap-4 hover:border-gray-300 transition">
+                <div class="rounded-2xl border border-gray-200 bg-gray-50/40 p-5 flex flex-col justify-between space-y-4 hover:border-gray-300 transition">
                     <div>
                         <div class="flex items-start justify-between gap-2 mb-2.5">
                             <h4 class="font-bold text-gray-900 text-base">${tpl.title}</h4>
@@ -4434,55 +4333,55 @@
                                 </button>
                             </div>
                         </div>
-                        <pre class="whitespace-pre-wrap font-sans text-xs text-gray-700 bg-white border border-gray-200/80 rounded-xl p-3.5 leading-relaxed">${tpl.message}</pre>
+                        <pre class="whitespace-pre-wrap font-sans text-xs text-gray-700 bg-white border border-gray-200/80 rounded-xl p-3.5 leading-relaxed max-h-40 overflow-y-auto">${tpl.message}</pre>
                     </div>
-                    <div class="flex items-center gap-2.5 pt-1">
-                        <button type="button" onclick="shareChatTemplateToWhatsApp(${tpl.id})" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition shadow-sm flex items-center justify-center space-x-2 cursor-pointer">
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button type="button" onclick="shareChatTemplateToWhatsApp(${tpl.id})" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-xs flex items-center justify-center space-x-2 cursor-pointer">
                             <i class="fa-brands fa-whatsapp text-sm"></i><span>Share ke WhatsApp</span>
                         </button>
-                        <button type="button" onclick="copyChatTemplateText(${tpl.id})" class="py-2.5 px-3.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 text-xs font-semibold rounded-xl transition flex items-center space-x-1.5 cursor-pointer" title="Salin Teks">
-                            <i class="fa-regular fa-copy"></i><span>Salin</span>
+                        <button type="button" onclick="copyChatTemplateText(${tpl.id})" class="py-2.5 px-3.5 rounded-xl bg-white hover:bg-gray-100 text-gray-800 border border-gray-300 text-xs font-semibold transition flex items-center space-x-1.5 cursor-pointer" title="Salin Teks">
+                            <i class="fa-solid fa-copy"></i><span>Salin</span>
                         </button>
                     </div>
                 </div>
             `).join('');
         }
 
-        function resolveChatTemplateMessage(rawMessage) {
-            const targetSelect = document.getElementById('chatTargetOrderSelect');
-            const selectedOrderId = targetSelect ? targetSelect.value : "";
-            const targetOrder = selectedOrderId ? appState.orders.find(o => o.id === selectedOrderId) : null;
+        function compileChatTemplateText(rawMessage) {
+            const orderSelect = document.getElementById('chatTargetOrderSelect');
+            const selectedOrderId = orderSelect ? orderSelect.value : '';
+            const selectedOrder = selectedOrderId
+                ? (appState.orders || []).find(o => o.id === selectedOrderId)
+                : null;
 
-            const nama = targetOrder ? targetOrder.customer.name : "Pelanggan";
-            const idPesanan = targetOrder ? `#${targetOrder.id}` : "#ORD-XXXXXX";
-            const total = targetOrder ? formatRupiah(targetOrder.total) : "Rp 0";
-            const status = targetOrder ? targetOrder.status : "Diproses";
-            const toko = appState.storeName || "Bloom & Bouquet";
+            const customerName = selectedOrder ? selectedOrder.customer.name : 'Pelanggan';
+            const orderIdStr = selectedOrder ? `#${selectedOrder.id}` : '#ORD-XXXXXX';
+            const totalStr = selectedOrder ? formatRupiah(selectedOrder.total) : 'Rp 0';
+            const statusStr = selectedOrder ? selectedOrder.status : 'Diproses';
+            const storeNameStr = appState.storeName || 'Bloom & Bouquet';
 
-            const text = String(rawMessage || "")
-                .replace(/\{nama\}/gi, nama)
-                .replace(/\{id_pesanan\}/gi, idPesanan)
-                .replace(/\{total\}/gi, total)
-                .replace(/\{status\}/gi, status)
-                .replace(/\{toko\}/gi, toko);
+            const compiledText = String(rawMessage || '')
+                .replace(/\{nama\}/gi, customerName)
+                .replace(/\{id_pesanan\}/gi, orderIdStr)
+                .replace(/\{total\}/gi, totalStr)
+                .replace(/\{status\}/gi, statusStr)
+                .replace(/\{toko\}/gi, storeNameStr);
 
-            let targetPhone = "";
-            if (targetOrder && targetOrder.customer && targetOrder.customer.phone) {
-                const digits = String(targetOrder.customer.phone).replace(/[^0-9]/g, '');
-                if (digits.startsWith('0')) targetPhone = '62' + digits.slice(1);
-                else if (digits.startsWith('8')) targetPhone = '62' + digits;
-                else targetPhone = digits;
+            let phoneDigits = '';
+            if (selectedOrder && selectedOrder.customer && selectedOrder.customer.phone) {
+                phoneDigits = normalizePhoneClient(selectedOrder.customer.phone);
             }
-            return { text, targetPhone };
+
+            return { text: compiledText, phone: phoneDigits };
         }
 
         function shareChatTemplateToWhatsApp(tplId) {
             const tpl = (appState.chatTemplates || []).find(t => t.id === tplId);
             if (!tpl) return;
-            const { text, targetPhone } = resolveChatTemplateMessage(tpl.message);
+            const { text, phone } = compileChatTemplateText(tpl.message);
             const encodedText = encodeURIComponent(text);
-            const waUrl = targetPhone
-                ? `https://wa.me/${targetPhone}?text=${encodedText}`
+            const waUrl = phone
+                ? `https://wa.me/${phone}?text=${encodedText}`
                 : `https://wa.me/?text=${encodedText}`;
             window.open(waUrl, '_blank');
         }
@@ -4490,14 +4389,25 @@
         function copyChatTemplateText(tplId) {
             const tpl = (appState.chatTemplates || []).find(t => t.id === tplId);
             if (!tpl) return;
-            const { text } = resolveChatTemplateMessage(tpl.message);
+            const { text } = compileChatTemplateText(tpl.message);
             const dummy = document.createElement("textarea");
             document.body.appendChild(dummy);
             dummy.value = text;
             dummy.select();
             document.execCommand("copy");
             document.body.removeChild(dummy);
-            showToast("Teks Chat Disalin!", `Template "${tpl.title}" siap ditempel.`);
+            showToast("Template Disalin!", `Pesan "${tpl.title}" siap ditempel.`);
+        }
+
+        function insertChatVariable(varTag) {
+            const textarea = document.getElementById('chatTplMessage');
+            if (!textarea) return;
+            const start = textarea.selectionStart || 0;
+            const end = textarea.selectionEnd || 0;
+            const val = textarea.value;
+            textarea.value = val.substring(0, start) + varTag + val.substring(end);
+            textarea.focus();
+            textarea.selectionStart = textarea.selectionEnd = start + varTag.length;
         }
 
         function openChatTemplateModal(tplId = null) {
@@ -4523,17 +4433,6 @@
             const modal = document.getElementById('chatTemplateModal');
             if (show) modal.classList.remove('hidden');
             else modal.classList.add('hidden');
-        }
-
-        function insertChatVariable(variableText) {
-            const textarea = document.getElementById('chatTplMessage');
-            if (!textarea) return;
-            const start = textarea.selectionStart || 0;
-            const end = textarea.selectionEnd || 0;
-            const val = textarea.value;
-            textarea.value = val.substring(0, start) + variableText + val.substring(end);
-            textarea.focus();
-            textarea.selectionStart = textarea.selectionEnd = start + variableText.length;
         }
 
         function handleChatTemplateFormSubmit(e) {
@@ -4563,7 +4462,7 @@
         function deleteChatTemplate(tplId) {
             const tpl = (appState.chatTemplates || []).find(t => t.id === tplId);
             if (!tpl) return;
-            if (!confirm(`Yakin ingin menghapus template "${tpl.title}"?`)) return;
+            if (!confirm(`Yakin ingin menghapus template chat "${tpl.title}"?`)) return;
             appState.chatTemplates = appState.chatTemplates.filter(t => t.id !== tplId);
             saveToStorage(true, { action: "saveChatTemplates", chatTemplates: appState.chatTemplates });
             showToast("Template Dihapus", `"${tpl.title}" telah dihapus.`);
@@ -4573,26 +4472,13 @@
            PENGATURAN TOKO & LOGO
            ========================================== */
         function saveStoreSettings() {
-            const nameVal = document.getElementById('settingStoreName').value.trim();
-            const sloganVal = document.getElementById('settingStoreSlogan').value.trim();
-            const statusVal = document.getElementById('settingStoreStatus').value;
-            const whatsappVal = document.getElementById('settingStoreWhatsapp').value.trim();
-            const addressVal = document.getElementById('settingStoreAddress').value.trim();
-            const hoursVal = document.getElementById('settingStoreHours').value.trim();
-            const logoVal = document.getElementById('settingStoreLogo').value.trim();
-
-            if (!nameVal) {
-                showToast("Nama Toko Wajib Diisi", "Masukkan nama toko Anda.", true);
-                return;
-            }
-
-            appState.storeName = nameVal;
-            appState.storeSlogan = sloganVal || "Eksklusif & Segar Setiap Hari";
-            appState.storeStatus = statusVal || "Buka";
-            appState.storeWhatsapp = whatsappVal;
-            appState.storeAddress = addressVal;
-            appState.storeHours = hoursVal;
-            appState.storeLogo = logoVal;
+            appState.storeName = document.getElementById('settingStoreName').value.trim() || "Bloom & Bouquet";
+            appState.storeSlogan = document.getElementById('settingStoreSlogan').value.trim() || "Eksklusif & Segar Setiap Hari";
+            appState.storeStatus = document.getElementById('settingStoreStatus').value || "Buka";
+            appState.storeWhatsapp = document.getElementById('settingStoreWhatsapp').value.trim();
+            appState.storeAddress = document.getElementById('settingStoreAddress').value.trim();
+            appState.storeHours = document.getElementById('settingStoreHours').value.trim();
+            appState.storeLogo = document.getElementById('settingStoreLogo').value.trim();
 
             saveToStorage(true, {
                 action: "saveSettings",
@@ -4608,79 +4494,66 @@
                     driveFolderId: appState.driveFolderId
                 }
             });
-            showToast("Pengaturan Toko Disimpan!", "Tersinkronisasi langsung ke Google Spreadsheet.");
+            showToast("Pengaturan Toko Disimpan!", "Identitas, status toko & logo disinkronkan ke Spreadsheet.");
         }
 
         function printOrderReceipt(orderId) {
-            const mergedList = getMergedSyncedOrders();
-            const ord = mergedList.find(o => normalizeOrderIdClean(o.id) === normalizeOrderIdClean(orderId));
+            const cleanId = normalizeOrderIdClean(orderId);
+            const ord = (appState.orders || []).find(o => normalizeOrderIdClean(o.id) === cleanId)
+                     || (appState.customerOrderHistory || []).find(o => normalizeOrderIdClean(o.id) === cleanId);
             if (!ord) return;
-            const printDiv = document.getElementById('printableReceipt');
-            printDiv.innerHTML = `
-                <div style="border: 2px dashed #9ca3af; padding: 24px; border-radius: 12px; font-family: sans-serif;">
-                    <div style="text-align: center; border-bottom: 2px solid #f3f4f6; padding-bottom: 16px; margin-bottom: 16px;">
-                        <h1 style="font-size: 24px; font-weight: bold; margin: 0; color: #111827;">${appState.storeName}</h1>
-                        <p style="font-size: 12px; color: #6b7280; margin: 4px 0;">${appState.storeSlogan}</p>
-                        ${appState.storeAddress ? `<p style="font-size: 11px; color: #6b7280; margin: 2px 0;">${appState.storeAddress}</p>` : ''}
-                        ${appState.storeWhatsapp ? `<p style="font-size: 11px; color: #6b7280; margin: 2px 0;">WhatsApp: ${appState.storeWhatsapp}</p>` : ''}
-                        <h2 style="font-size: 16px; font-weight: bold; margin-top: 12px; color: #be123c;">STRUK PEMESANAN #${ord.id}</h2>
-                        <p style="font-size: 11px; color: #4b5563;">Tanggal: ${ord.date}</p>
+            const receiptDiv = document.getElementById('printableReceipt');
+            receiptDiv.innerHTML = `
+                <div style="font-family: Arial, sans-serif; padding: 24px; border: 1px solid #e5e7eb; max-width: 480px; margin: auto;">
+                    <div style="text-align: center; border-bottom: 1px dashed #9ca3af; padding-bottom: 16px; margin-bottom: 16px;">
+                        <h2 style="margin: 0; font-size: 22px; color: #111827;">${appState.storeName}</h2>
+                        <p style="margin: 4px 0 0; font-size: 12px; color: #6b7280;">${appState.storeSlogan}</p>
+                        ${appState.storeAddress ? `<p style="margin: 3px 0 0; font-size: 11px; color: #6b7280;">${appState.storeAddress}</p>` : ''}
+                        ${appState.storeWhatsapp ? `<p style="margin: 2px 0 0; font-size: 11px; color: #6b7280;">WA: ${appState.storeWhatsapp}</p>` : ''}
+                        <p style="margin: 8px 0 0; font-size: 13px; font-weight: bold;">STRUK PESANAN #${cleanId}</p>
+                        <p style="margin: 2px 0 0; font-size: 11px; color: #6b7280;">${ord.date}</p>
                     </div>
                     <div style="font-size: 12px; margin-bottom: 16px; line-height: 1.6;">
-                        <p style="margin: 2px 0;"><strong>Nama Pemesan:</strong> ${ord.customer.name}</p>
-                        <p style="margin: 2px 0;"><strong>No. WhatsApp:</strong> ${ord.customer.phone}</p>
-                        <p style="margin: 2px 0;"><strong>Metode Terima:</strong> ${ord.customer.method === 'PICKUP' ? 'Ambil di Toko (Pickup)' : 'Kurir Toko'}</p>
-                        <p style="margin: 2px 0;"><strong>Alamat:</strong> ${ord.customer.address}</p>
-                        <p style="margin: 2px 0;"><strong>Pembayaran:</strong> ${ord.paymentMethod}</p>
-                        <p style="margin: 2px 0;"><strong>Status:</strong> ${ord.status}</p>
+                        <div><strong>Pemesan:</strong> ${ord.customer.name} (${ord.customer.phone})</div>
+                        <div><strong>Metode Bayar:</strong> ${ord.paymentMethod}</div>
+                        <div><strong>Cara Terima:</strong> ${ord.customer.method === 'PICKUP' ? 'Ambil di Toko (Pickup)' : 'Kurir Toko'}</div>
+                        <div><strong>Alamat:</strong> ${ord.customer.address}</div>
+                        <div><strong>Status:</strong> ${ord.status}</div>
                     </div>
                     <table style="width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 16px;">
                         <thead>
-                            <tr style="border-bottom: 1px solid #d1d5db; text-align: left;">
-                                <th style="padding: 8px 0;">Produk</th>
-                                <th style="padding: 8px 0;">Ukuran</th>
-                                <th style="padding: 8px 0; text-align: center;">Qty</th>
-                                <th style="padding: 8px 0; text-align: right;">Subtotal</th>
+                            <tr style="border-top: 1px solid #d1d5db; border-bottom: 1px solid #d1d5db; text-align: left;">
+                                <th style="padding: 8px 0;">Item & Ukuran</th><th style="padding: 8px 0; text-align: center;">Qty</th><th style="padding: 8px 0; text-align: right;">Subtotal</th>
                             </tr>
                         </thead>
                         <tbody>
-                            ${ord.items.map(item => `
-                                <tr style="border-bottom: 1px solid #f3f4f6;">
-                                    <td style="padding: 8px 0;">${item.name}</td>
-                                    <td style="padding: 8px 0; font-weight: bold;">${item.size}</td>
-                                    <td style="padding: 8px 0; text-align: center;">${item.qty}</td>
-                                    <td style="padding: 8px 0; text-align: right;">${formatRupiah(item.price * item.qty)}</td>
-                                </tr>
-                            `).join('')}
+                            ${ord.items.map(it => `<tr style="border-bottom: 1px solid #f3f4f6;"><td style="padding: 8px 0;">${it.name}<br><small style="color:#be123c; font-weight:bold;">Ukuran: ${it.size}</small></td><td style="padding: 8px 0; text-align: center;">${it.qty}</td><td style="padding: 8px 0; text-align: right;">${formatRupiah(it.price * it.qty)}</td></tr>`).join('')}
                         </tbody>
                     </table>
-                    <div style="font-size: 12px; border-top: 2px solid #f3f4f6; padding-top: 12px; space-y: 4px;">
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;"><span>Subtotal:</span><span>${formatRupiah(ord.subtotal)}</span></div>
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 4px;"><span>Biaya Ongkir:</span><span>${formatRupiah(ord.ongkir)}</span></div>
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 4px; color: #059669;"><span>Diskon Voucher (${ord.voucherCode}):</span><span>- ${formatRupiah(ord.discount)}</span></div>
-                        <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: bold; margin-top: 8px; padding-top: 8px; border-top: 1px solid #d1d5db; color: #111827;"><span>TOTAL PEMBAYARAN:</span><span style="color: #be123c;">${formatRupiah(ord.total)}</span></div>
+                    <div style="font-size: 12px; line-height: 1.8; border-top: 1px dashed #9ca3af; padding-top: 12px;">
+                        <div style="display: flex; justify-content: space-between;"><span>Subtotal Produk:</span><span>${formatRupiah(ord.subtotal)}</span></div>
+                        <div style="display: flex; justify-content: space-between;"><span>Biaya Ongkir:</span><span>${formatRupiah(ord.ongkir)}</span></div>
+                        <div style="display: flex; justify-content: space-between; color: #059669;"><span>Diskon Voucher (${ord.voucherCode}):</span><span>- ${formatRupiah(ord.discount)}</span></div>
+                        <div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: bold; margin-top: 6px; padding-top: 6px; border-top: 1px solid #d1d5db;"><span>TOTAL PEMBAYARAN:</span><span>${formatRupiah(ord.total)}</span></div>
                     </div>
-                    <div style="text-align: center; margin-top: 24px; font-size: 11px; color: #6b7280;">
-                        <p>Terima kasih atas kepercayaan Anda berbelanja di ${appState.storeName}.</p>
-                    </div>
+                    <div style="text-align: center; margin-top: 24px; font-size: 11px; color: #6b7280;">Terima kasih telah berbelanja di ${appState.storeName}!<br>Simpan struk ini sebagai bukti pesanan sah.</div>
                 </div>
             `;
             window.print();
         }
 
-        function formatRupiah(angka) {
-            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka);
+        function formatRupiah(num) {
+            return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
         }
 
-        let toastTimeout;
-        function showToast(title, subtitle, isError = false) {
+        function showToast(title, subtitle, isWarning = false) {
             const toast = document.getElementById('toastNotification');
             const iconBox = document.getElementById('toastIconBox');
             document.getElementById('toastTitle').innerText = title;
             document.getElementById('toastSubtitle').innerText = subtitle;
 
-            if (isError) {
-                iconBox.className = "w-7 h-7 rounded-xl bg-red-500 text-white flex items-center justify-center text-xs shadow";
+            if (isWarning) {
+                iconBox.className = "w-7 h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xs shadow";
                 iconBox.innerHTML = `<i class="fa-solid fa-exclamation"></i>`;
             } else {
                 iconBox.className = "w-7 h-7 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-xs shadow";
@@ -4689,8 +4562,8 @@
 
             toast.classList.remove('hidden');
             toast.classList.add('flex');
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
                 toast.classList.add('hidden');
                 toast.classList.remove('flex');
             }, 3000);
