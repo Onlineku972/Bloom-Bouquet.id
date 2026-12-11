@@ -81,15 +81,15 @@
         <span class="hidden sm:inline">Chat Admin</span>
     </a>
 
-    <!-- LIGHTBOX PREVIEW BUKTI FOTO / BUKTI TRANSFER -->
+    <!-- LIGHTBOX PREVIEW BUKTI FOTO / FOTO KATALOG -->
     <div id="photoLightboxModal" onclick="closePhotoLightbox()" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="relative max-w-2xl w-full bg-white rounded-3xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
-            <button type="button" onclick="closePhotoLightbox()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center cursor-pointer transition">
+            <button type="button" onclick="closePhotoLightbox()" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center cursor-pointer transition">
                 <i class="fa-solid fa-xmark"></i>
             </button>
-            <img id="photoLightboxImg" src="" alt="Bukti Foto" class="w-full max-h-[80vh] object-contain bg-gray-900">
+            <img id="photoLightboxImg" src="" alt="Preview Foto" class="w-full max-h-[80vh] object-contain bg-gray-900">
             <div class="p-4 bg-white text-center flex items-center justify-between gap-3">
-                <p id="photoLightboxCaption" class="text-xs font-semibold text-gray-700 text-left">Bukti Foto</p>
+                <p id="photoLightboxCaption" class="text-xs font-semibold text-gray-700 text-left">Preview Foto</p>
                 <a id="photoLightboxOpenLink" href="#" target="_blank" class="px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold whitespace-nowrap">
                     <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Buka Asli
                 </a>
@@ -287,7 +287,7 @@
                 <div class="flex flex-col md:flex-row md:items-end justify-between mb-6 pb-4 border-b border-gray-200 gap-4">
                     <div>
                         <h3 class="font-serif text-3xl font-bold text-gray-900">Katalog Produk</h3>
-                        <p class="text-xs sm:text-sm text-gray-500 mt-1">Klik thumbnail foto untuk melihat sudut berbeda produk.</p>
+                        <p class="text-xs sm:text-sm text-gray-500 mt-1">Klik foto produk untuk memperbesar atau pilih thumbnail untuk sudut berbeda.</p>
                     </div>
                     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                         <div class="relative">
@@ -335,7 +335,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-gray-100">
                     <div>
                         <h2 class="font-serif text-2xl sm:text-3xl font-bold text-gray-900">Riwayat Pemesanan & Ulasan</h2>
-                        <p class="text-xs text-gray-500 mt-1">Ulasan bintang &amp; bukti foto dapat diisi setelah status pesanan menjadi <strong>Selesai</strong>.</p>
+                        <p class="text-xs text-gray-500 mt-1">Klik <strong>Lihat Selengkapnya</strong> pada pesanan untuk melihat detail produk atau mengisi ulasan bintang.</p>
                     </div>
                     <div class="flex items-center gap-2 self-start sm:self-auto">
                         <button type="button" onclick="switchView('store')" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs sm:text-sm font-semibold rounded-xl transition flex items-center space-x-2 cursor-pointer">
@@ -1418,6 +1418,10 @@
         let lastRenderedCategoriesHash = '';
         let lastRenderedLogoUrl = '';
 
+        // Menyimpan status "Selengkapnya" pada deskripsi produk & riwayat ulasan
+        const expandedProductDescs = {};
+        const expandedHistoryOrders = {};
+
         let pendingTransferProofUrl = '';
         let pendingTransferProofRawUrl = '';
         let pendingTransferProofBase64 = '';
@@ -1431,6 +1435,19 @@
         const draftReviewRawPhotos = {};
         const draftReviewPhotoBase64 = {};
         const uploadingReviewPhotoIds = {};
+
+        /* ==========================================================================
+           FUNGSI SENSOR PRIVASI NAMA PELANGGAN (BINTANG)
+           ========================================================================== */
+        function maskCustomerName(rawName) {
+            const cleaned = String(rawName || '').trim();
+            if (!cleaned) return 'Pelanggan';
+            return cleaned.split(/\s+/).map(word => {
+                if (word.length <= 1) return '*';
+                if (word.length === 2) return word[0] + '*';
+                return word[0] + '*'.repeat(Math.min(word.length - 2, 5)) + word[word.length - 1];
+            }).join(' ');
+        }
 
         /* ==========================================================================
            MANAJEMEN KLAIM VOUCHER PERANGKAT PELANGGAN
@@ -1787,12 +1804,12 @@
             showToast(`${label} Disalin!`, 'Berhasil disalin ke clipboard.');
         }
 
-        function openPhotoLightbox(url, caption = 'Bukti Foto') {
+        function openPhotoLightbox(url, caption = 'Preview Foto') {
             const modal = document.getElementById('photoLightboxModal');
             const img = document.getElementById('photoLightboxImg');
             const cap = document.getElementById('photoLightboxCaption');
             const openLink = document.getElementById('photoLightboxOpenLink');
-            if (!modal || !img) return;
+            if (!modal || !img || !url) return;
             img.src = normalizeDriveImageUrl(url);
             if (cap) cap.textContent = caption;
             if (openLink) openLink.href = extractRawDriveFileUrl(url) || url;
@@ -1954,8 +1971,12 @@
             }
 
             const prevSizes = {};
+            const prevAngles = {};
             (storeState.products || []).forEach(p => {
-                if (p && p.id) prevSizes[p.id] = p.selectedSize || 'MEDIUM';
+                if (p && p.id) {
+                    prevSizes[p.id] = p.selectedSize || 'MEDIUM';
+                    prevAngles[p.id] = p.selectedAngle || 'front';
+                }
             });
 
             storeState = {
@@ -1977,6 +1998,7 @@
 
             storeState.products.forEach(p => {
                 p.selectedSize = prevSizes[p.id] || p.selectedSize || 'MEDIUM';
+                p.selectedAngle = prevAngles[p.id] || p.selectedAngle || 'front';
                 if (p.images) {
                     p.images.front = normalizeDriveImageUrl(p.images.front);
                     p.images.side = normalizeDriveImageUrl(p.images.side);
@@ -1994,7 +2016,6 @@
                 if (cs.transferProof) cs.transferProof = normalizeDriveImageUrl(cs.transferProof);
             });
 
-            // Simpan snapshot terbaru ke localStorage agar buka berikutnya instan (0ms)
             saveCachedStoreSnapshot();
             syncLocalOrdersWithCloud();
 
@@ -2059,7 +2080,7 @@
                 if (document.visibilityState === 'visible') {
                     pollCloudStateSmart(false);
                 }
-            }, 15000); // 15 detik agar stabil & tidak membebani browser/server
+            }, 15000);
         }
 
         function formatByteSize(bytes) {
@@ -2375,7 +2396,6 @@
             document.getElementById('checkoutStorePickupAddress').textContent = storeState.storeAddress || '';
             document.getElementById('checkoutOngkirLabel').textContent = `+ Ongkir ${formatRp(storeState.shippingRate)}`;
 
-            // Hanya ganti gambar logo/banner jika URL berubah agar gambar tidak kedip
             const logoDisplayUrl = normalizeDriveImageUrl(storeState.storeLogo || '');
             if (logoDisplayUrl !== lastRenderedLogoUrl) {
                 lastRenderedLogoUrl = logoDisplayUrl;
@@ -2578,6 +2598,64 @@
             renderCatalogProducts(true);
         }
 
+        /* ==========================================================================
+           TOGGLE DESKRIPSI PRODUK 2 BARIS ("SELENGKAPNYA" / "SEMBUNYIKAN")
+           ========================================================================== */
+        function toggleProductDesc(prodId) {
+            const descEl = document.getElementById(`prodDesc-${prodId}`);
+            const btnEl = document.getElementById(`prodDescToggle-${prodId}`);
+            if (!descEl || !btnEl) return;
+
+            const isCurrentlyExpanded = !descEl.classList.contains('line-clamp-2');
+            if (isCurrentlyExpanded) {
+                descEl.classList.add('line-clamp-2');
+                expandedProductDescs[prodId] = false;
+                btnEl.innerHTML = 'Selengkapnya <i class="fa-solid fa-chevron-down text-[10px] ml-0.5"></i>';
+            } else {
+                descEl.classList.remove('line-clamp-2');
+                expandedProductDescs[prodId] = true;
+                btnEl.innerHTML = 'Sembunyikan <i class="fa-solid fa-chevron-up text-[10px] ml-0.5"></i>';
+            }
+        }
+
+        function updateProductDescToggleVisibility(filteredProducts) {
+            (filteredProducts || []).forEach(prod => {
+                const descEl = document.getElementById(`prodDesc-${prod.id}`);
+                const btnEl = document.getElementById(`prodDescToggle-${prod.id}`);
+                if (!descEl || !btnEl) return;
+
+                if (expandedProductDescs[prod.id]) {
+                    descEl.classList.remove('line-clamp-2');
+                    btnEl.classList.remove('hidden');
+                    btnEl.classList.add('inline-flex');
+                    btnEl.innerHTML = 'Sembunyikan <i class="fa-solid fa-chevron-up text-[10px] ml-0.5"></i>';
+                } else {
+                    descEl.classList.add('line-clamp-2');
+                    if (descEl.scrollHeight > descEl.clientHeight + 2) {
+                        btnEl.classList.remove('hidden');
+                        btnEl.classList.add('inline-flex');
+                        btnEl.innerHTML = 'Selengkapnya <i class="fa-solid fa-chevron-down text-[10px] ml-0.5"></i>';
+                    } else {
+                        btnEl.classList.add('hidden');
+                        btnEl.classList.remove('inline-flex');
+                    }
+                }
+            });
+        }
+
+        /* ==========================================================================
+           PREVIEW FOTO KATALOG PRODUK SAAT DIKLIK
+           ========================================================================== */
+        function openCatalogPhotoLightbox(prodId) {
+            const prod = (storeState.products || []).find(p => p.id === prodId);
+            if (!prod || !prod.images) return;
+            const angle = prod.selectedAngle || 'front';
+            const angleLabels = { front: 'Tampak Depan', side: 'Tampak Samping', detail: 'Tampak Detail' };
+            const activeUrl = normalizeDriveImageUrl(prod.images[angle] || prod.images.front);
+            if (!activeUrl) return;
+            openPhotoLightbox(activeUrl, `${prod.name} — ${angleLabels[angle] || 'Foto Produk'}`);
+        }
+
         function renderCatalogProducts(forceRender = false) {
             const grid = document.getElementById('productGrid');
             if (!grid) return;
@@ -2594,7 +2672,6 @@
                 );
             }
 
-            // Anti-Kedip: Cek apakah data produk yang akan dirender sama persis dengan yang tampil
             const catalogHash = JSON.stringify({
                 isInitialLoading,
                 currentCategory,
@@ -2610,7 +2687,7 @@
             });
 
             if (!forceRender && catalogHash === lastRenderedCatalogHash) {
-                return; // Tidak ada perubahan data -> jangan timpa DOM (0 kedip!)
+                return;
             }
             lastRenderedCatalogHash = catalogHash;
 
@@ -2633,28 +2710,35 @@
 
             grid.innerHTML = filtered.map(prod => {
                 const activeSize = prod.selectedSize || 'MEDIUM';
+                const activeAngle = prod.selectedAngle || 'front';
                 const currentPrice = (prod.prices && prod.prices[activeSize]) || 0;
                 const frontImg = normalizeDriveImageUrl((prod.images && prod.images.front) || '');
                 const sideImg = normalizeDriveImageUrl((prod.images && prod.images.side) || frontImg);
                 const detailImg = normalizeDriveImageUrl((prod.images && prod.images.detail) || frontImg);
+                const displayMainImg = activeAngle === 'side' ? sideImg : (activeAngle === 'detail' ? detailImg : frontImg);
+                const isExpanded = !!expandedProductDescs[prod.id];
 
                 return `
                 <div class="bg-white rounded-3xl shadow-sm hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden flex flex-col justify-between group">
                     <div>
-                        <div class="relative aspect-[4/3] bg-gray-100 overflow-hidden">
-                            <img id="mainImg-${prod.id}" src="${escapeHtml(frontImg)}" alt="${escapeHtml(prod.name)}" loading="eager" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div onclick="openCatalogPhotoLightbox(${prod.id})" title="Klik untuk memperbesar foto produk" class="relative aspect-[4/3] bg-gray-100 overflow-hidden cursor-zoom-in">
+                            <img id="mainImg-${prod.id}" src="${escapeHtml(displayMainImg)}" alt="${escapeHtml(prod.name)}" loading="eager" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                             <span class="absolute top-3 left-3 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold text-gray-800 shadow-xs">${escapeHtml(prod.category)}</span>
+                            <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-black/60 backdrop-blur text-white text-[11px] font-semibold flex items-center space-x-1 opacity-90 group-hover:opacity-100 transition">
+                                <i class="fa-solid fa-magnifying-glass-plus text-[10px]"></i>
+                                <span>Lihat Foto</span>
+                            </span>
                         </div>
                         <div class="flex items-center justify-center space-x-2 p-3 bg-gray-50 border-b border-gray-100">
-                            <button type="button" onclick="switchProductAngle(${prod.id}, 'front')" id="thumb-${prod.id}-front" class="thumb-btn-${prod.id} relative w-14 h-14 rounded-xl overflow-hidden border-2 border-brand-500 ring-2 ring-brand-200 transition cursor-pointer">
+                            <button type="button" onclick="switchProductAngle(${prod.id}, 'front')" id="thumb-${prod.id}-front" class="thumb-btn-${prod.id} relative w-14 h-14 rounded-xl overflow-hidden border-2 ${activeAngle === 'front' ? 'border-brand-500 ring-2 ring-brand-200' : 'border-transparent opacity-75 hover:opacity-100'} transition cursor-pointer">
                                 <img src="${escapeHtml(frontImg)}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                 <span class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[9px] text-center py-0.5 font-semibold">Depan</span>
                             </button>
-                            <button type="button" onclick="switchProductAngle(${prod.id}, 'side')" id="thumb-${prod.id}-side" class="thumb-btn-${prod.id} relative w-14 h-14 rounded-xl overflow-hidden border-2 border-transparent opacity-75 hover:opacity-100 transition cursor-pointer">
+                            <button type="button" onclick="switchProductAngle(${prod.id}, 'side')" id="thumb-${prod.id}-side" class="thumb-btn-${prod.id} relative w-14 h-14 rounded-xl overflow-hidden border-2 ${activeAngle === 'side' ? 'border-brand-500 ring-2 ring-brand-200' : 'border-transparent opacity-75 hover:opacity-100'} transition cursor-pointer">
                                 <img src="${escapeHtml(sideImg)}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                 <span class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[9px] text-center py-0.5 font-semibold">Samping</span>
                             </button>
-                            <button type="button" onclick="switchProductAngle(${prod.id}, 'detail')" id="thumb-${prod.id}-detail" class="thumb-btn-${prod.id} relative w-14 h-14 rounded-xl overflow-hidden border-2 border-transparent opacity-75 hover:opacity-100 transition cursor-pointer">
+                            <button type="button" onclick="switchProductAngle(${prod.id}, 'detail')" id="thumb-${prod.id}-detail" class="thumb-btn-${prod.id} relative w-14 h-14 rounded-xl overflow-hidden border-2 ${activeAngle === 'detail' ? 'border-brand-500 ring-2 ring-brand-200' : 'border-transparent opacity-75 hover:opacity-100'} transition cursor-pointer">
                                 <img src="${escapeHtml(detailImg)}" loading="lazy" decoding="async" class="w-full h-full object-cover">
                                 <span class="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[9px] text-center py-0.5 font-semibold">Detail</span>
                             </button>
@@ -2662,7 +2746,12 @@
 
                         <div class="p-6 pb-2">
                             <h4 class="font-serif text-xl font-bold text-gray-900 mb-2">${escapeHtml(prod.name)}</h4>
-                            <p class="text-xs sm:text-sm text-gray-600 whitespace-pre-line leading-relaxed mb-5">${escapeHtml(prod.desc)}</p>
+                            <div class="mb-5">
+                                <p id="prodDesc-${prod.id}" class="text-xs sm:text-sm text-gray-600 whitespace-pre-line leading-relaxed ${isExpanded ? '' : 'line-clamp-2'}">${escapeHtml(prod.desc)}</p>
+                                <button type="button" id="prodDescToggle-${prod.id}" onclick="toggleProductDesc(${prod.id})" class="hidden items-center text-xs font-bold text-brand-600 hover:text-brand-700 mt-1.5 transition cursor-pointer">
+                                    Selengkapnya <i class="fa-solid fa-chevron-down text-[10px] ml-0.5"></i>
+                                </button>
+                            </div>
 
                             <div class="mb-4">
                                 <span class="block text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">Pilih Ukuran:</span>
@@ -2688,11 +2777,14 @@
                     </div>
                 </div>`;
             }).join('');
+
+            requestAnimationFrame(() => updateProductDescToggleVisibility(filtered));
         }
 
         function switchProductAngle(prodId, angle) {
             const prod = storeState.products.find(p => p.id === prodId);
             if (!prod || !prod.images) return;
+            prod.selectedAngle = angle;
             const mainImgEl = document.getElementById(`mainImg-${prodId}`);
             if (mainImgEl) mainImgEl.src = normalizeDriveImageUrl(prod.images[angle] || prod.images.front);
             document.querySelectorAll(`.thumb-btn-${prodId}`).forEach(btn => {
@@ -2741,7 +2833,7 @@
             })));
 
             if (!forceRender && reviewsHash === lastRenderedReviewsHash) {
-                return; // Tidak ada perubahan ulasan -> bebas kedip
+                return;
             }
             lastRenderedReviewsHash = reviewsHash;
 
@@ -2763,8 +2855,9 @@
                     `<i class="fa-solid fa-star ${n <= ratingVal ? 'text-amber-400' : 'text-gray-200'} text-sm"></i>`
                 ).join('');
 
-                const custName = (order.customer && order.customer.name) ? order.customer.name : '';
-                const initialLetter = custName.trim().charAt(0).toUpperCase() || '#';
+                const rawCustName = (order.customer && order.customer.name) ? order.customer.name : '';
+                const maskedCustName = maskCustomerName(rawCustName);
+                const initialLetter = rawCustName.trim().charAt(0).toUpperCase() || '#';
                 const itemsSummary = (order.items || []).map(it => `${it.name} (${it.size})`).join(', ');
                 const reviewBody = (order.review && order.review.trim() !== '') ? `"${escapeHtml(order.review.trim())}"` : '';
                 const photoUrl = normalizeDriveImageUrl(order.reviewPhoto || '');
@@ -2797,7 +2890,7 @@
                             ${escapeHtml(initialLetter)}
                         </div>
                         <div class="min-w-0">
-                            <p class="text-sm font-bold text-gray-900 truncate">${escapeHtml(custName)}</p>
+                            <p class="text-sm font-bold text-gray-900 truncate" title="Nama disamarkan demi privasi">${escapeHtml(maskedCustName)}</p>
                             <p class="text-xs text-gray-500 truncate">${escapeHtml(itemsSummary)}</p>
                         </div>
                     </div>
@@ -3403,6 +3496,14 @@
             </div>`;
         }
 
+        /* ==========================================================================
+           TOGGLE LIHAT SELENGKAPNYA / SEMBUNYIKAN PADA RIWAYAT ULASAN
+           ========================================================================== */
+        function toggleHistoryOrderDetails(cleanId) {
+            expandedHistoryOrders[cleanId] = !expandedHistoryOrders[cleanId];
+            renderCustomerOrdersHistory();
+        }
+
         function renderCustomerOrdersHistory() {
             const container = document.getElementById('customerOrdersHistoryList');
             if (!container) return;
@@ -3436,8 +3537,17 @@
                 return;
             }
 
+            const localOrdersSet = new Set(
+                getSavedCustomerOrders().map(lo => String(lo.id).replace(/^#/, '').trim())
+            );
+
             container.innerHTML = orders.map(order => {
                 const cleanId = String(order.id).replace(/^#/, '').trim();
+                const isLocalOwner = localOrdersSet.has(cleanId) || isAdminLoggedIn;
+                const displayCustName = isLocalOwner
+                    ? ((order.customer && order.customer.name) || 'Pelanggan')
+                    : maskCustomerName((order.customer && order.customer.name) || 'Pelanggan');
+
                 const statusColors = {
                     'Menunggu Konfirmasi': 'bg-amber-100 text-amber-800',
                     'Sedang Diproses': 'bg-blue-100 text-blue-800',
@@ -3447,6 +3557,7 @@
                 const badgeClass = statusColors[order.status] || 'bg-gray-100 text-gray-800';
                 const isOrderCompleted = String(order.status || '').trim().toLowerCase() === 'selesai';
                 const isLockedReviewed = Number(order.rating) > 0;
+                const isExpanded = !!expandedHistoryOrders[cleanId];
 
                 const currentRating = isLockedReviewed
                     ? Number(order.rating)
@@ -3478,13 +3589,13 @@
                             <div class="flex items-center space-x-2.5 flex-wrap gap-y-1">
                                 <span class="font-mono font-extrabold text-base text-brand-600">#${escapeHtml(cleanId)}</span>
                                 <span class="px-3 py-1 rounded-full text-xs font-bold ${badgeClass}">${escapeHtml(order.status)}</span>
-                                ${tfProofUrl ? `
+                                ${tfProofUrl && isLocalOwner ? `
                                     <button type="button" onclick="openPhotoLightbox('${escapeJs(tfProofUrl)}', 'Bukti Transfer #${escapeJs(cleanId)}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 cursor-pointer">
                                         <i class="fa-solid fa-receipt mr-1"></i>Bukti Transfer
                                     </button>
                                 ` : ''}
                             </div>
-                            <p class="text-xs text-gray-500 mt-1">${escapeHtml(order.date)} &bull; <strong class="text-gray-800">${escapeHtml(order.customer.name)}</strong></p>
+                            <p class="text-xs text-gray-500 mt-1">${escapeHtml(order.date)} &bull; <strong class="text-gray-800">${escapeHtml(displayCustName)}</strong></p>
                         </div>
                         <div class="text-left sm:text-right">
                             <span class="text-xs text-gray-400 block">Total Pembayaran</span>
@@ -3494,63 +3605,88 @@
 
                     ${renderOrderTrackingStepper(order.status)}
 
-                    <div class="space-y-2">
-                        ${(order.items || []).map(item => `
-                            <div class="flex items-center justify-between text-xs sm:text-sm bg-gray-50 px-3.5 py-2.5 rounded-xl">
-                                <span class="font-medium text-gray-800">${escapeHtml(item.name)} <strong class="text-brand-600">(${escapeHtml(item.size)})</strong> &times; ${item.qty}</span>
-                                <span class="font-semibold text-gray-900">${formatRp(item.price * item.qty)}</span>
+                    <!-- BAGIAN DETAIL ITEM & ULASAN (TERSEMBUNYI SECARA DEFAULT) -->
+                    <div class="${isExpanded ? 'block' : 'hidden'} space-y-5 pt-2 border-t border-gray-100">
+                        <div class="space-y-2">
+                            <span class="block text-[11px] font-bold uppercase tracking-wider text-gray-400">Rincian Item Pesanan</span>
+                            ${(order.items || []).map(item => `
+                                <div class="flex items-center justify-between text-xs sm:text-sm bg-gray-50 px-3.5 py-2.5 rounded-xl">
+                                    <span class="font-medium text-gray-800">${escapeHtml(item.name)} <strong class="text-brand-600">(${escapeHtml(item.size)})</strong> &times; ${item.qty}</span>
+                                    <span class="font-semibold text-gray-900">${formatRp(item.price * item.qty)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        ${!isOrderCompleted && !isLockedReviewed ? `
+                            <div class="bg-gray-50 border border-gray-200/80 rounded-2xl p-4 flex items-center space-x-3 text-xs text-gray-600">
+                                <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
+                                    <i class="fa-solid fa-hourglass-half"></i>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-gray-800">Ulasan &amp; Bukti Foto Terbuka Setelah Status Selesai</p>
+                                </div>
                             </div>
-                        `).join('')}
+                        ` : `
+                            <div class="${isLockedReviewed ? 'bg-emerald-50/50 border-emerald-200/80' : 'bg-amber-50/70 border-amber-200/80'} border rounded-2xl p-4 sm:p-5 space-y-4">
+                                <div class="flex items-center space-x-2 bg-white px-4 py-3 rounded-xl border ${isLockedReviewed ? 'border-emerald-100' : 'border-amber-100'}">
+                                    ${starsHtml}
+                                </div>
+
+                                ${isLockedReviewed ? `
+                                    <div class="bg-white p-3.5 rounded-xl border border-emerald-100 space-y-3">
+                                        ${currentReviewText ? `<p class="text-xs sm:text-sm text-gray-800 leading-relaxed">"${escapeHtml(currentReviewText)}"</p>` : ''}
+                                        ${currentPhoto ? `
+                                            <img src="${escapeHtml(currentPhoto)}" alt="" onclick="openPhotoLightbox('${escapeJs(currentPhoto)}', 'Bukti Foto #${escapeJs(cleanId)}')" class="w-20 h-20 rounded-xl object-cover border border-gray-200 cursor-pointer">
+                                        ` : ''}
+                                    </div>
+                                ` : `
+                                    <textarea id="reviewTextarea-${escapeHtml(cleanId)}" rows="2" oninput="updateDraftReviewText('${escapeJs(cleanId)}', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="Tulis ulasan Anda...">${escapeHtml(currentReviewText)}</textarea>
+                                    <div class="bg-white p-3.5 rounded-xl border border-amber-100 space-y-2.5">
+                                        <div class="flex items-center justify-between flex-wrap gap-2">
+                                            <span class="text-xs font-bold text-gray-700">Bukti Foto Ulasan</span>
+                                            <label class="px-3.5 py-1.5 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-xl cursor-pointer transition inline-flex items-center space-x-1.5">
+                                                <i class="fa-solid ${isUploadingPhoto ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'}"></i>
+                                                <span>${isUploadingPhoto ? 'Mengunggah...' : 'Pilih Foto'}</span>
+                                                <input type="file" accept="image/*" class="hidden" ${isUploadingPhoto ? 'disabled' : ''} onchange="handleCustomerReviewPhotoUpload(event, '${escapeJs(cleanId)}')">
+                                            </label>
+                                        </div>
+                                        ${currentPhoto ? `
+                                            <div class="flex items-center gap-3 pt-1">
+                                                <img src="${escapeHtml(currentPhoto)}" alt="" onclick="openPhotoLightbox('${escapeJs(currentPhoto)}', 'Bukti Foto #${escapeJs(cleanId)}')" class="w-20 h-20 rounded-xl object-cover border border-gray-200 cursor-pointer">
+                                                <button type="button" onclick="removeDraftReviewPhoto('${escapeJs(cleanId)}')" class="text-red-500 hover:text-red-700 font-semibold text-xs cursor-pointer">Hapus Foto</button>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                    <div class="flex justify-end">
+                                        <button type="button" id="submitReviewBtn-${escapeHtml(cleanId)}" onclick="submitCustomerOrderReview('${escapeJs(cleanId)}')" class="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition flex items-center space-x-2 cursor-pointer">
+                                            <i class="fa-solid fa-paper-plane"></i><span>Kirim Ulasan</span>
+                                        </button>
+                                    </div>
+                                `}
+                            </div>
+                        `}
                     </div>
 
-                    ${!isOrderCompleted && !isLockedReviewed ? `
-                        <div class="bg-gray-50 border border-gray-200/80 rounded-2xl p-4 flex items-center space-x-3 text-xs text-gray-600">
-                            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
-                                <i class="fa-solid fa-hourglass-half"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-gray-800">Ulasan &amp; Bukti Foto Terbuka Setelah Status Selesai</p>
-                            </div>
-                        </div>
-                    ` : `
-                        <div class="${isLockedReviewed ? 'bg-emerald-50/50 border-emerald-200/80' : 'bg-amber-50/70 border-amber-200/80'} border rounded-2xl p-4 sm:p-5 space-y-4">
-                            <div class="flex items-center space-x-2 bg-white px-4 py-3 rounded-xl border ${isLockedReviewed ? 'border-emerald-100' : 'border-amber-100'}">
-                                ${starsHtml}
-                            </div>
-
+                    <!-- TOMBOL LIHAT SELENGKAPNYA / SEMBUNYIKAN -->
+                    <div class="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+                        <div class="flex items-center space-x-1.5 text-xs text-gray-500">
                             ${isLockedReviewed ? `
-                                <div class="bg-white p-3.5 rounded-xl border border-emerald-100 space-y-3">
-                                    ${currentReviewText ? `<p class="text-xs sm:text-sm text-gray-800 leading-relaxed">"${escapeHtml(currentReviewText)}"</p>` : ''}
-                                    ${currentPhoto ? `
-                                        <img src="${escapeHtml(currentPhoto)}" alt="" onclick="openPhotoLightbox('${escapeJs(currentPhoto)}', 'Bukti Foto #${escapeJs(cleanId)}')" class="w-20 h-20 rounded-xl object-cover border border-gray-200 cursor-pointer">
-                                    ` : ''}
-                                </div>
+                                <span class="inline-flex items-center space-x-1 text-amber-600 font-bold">
+                                    <i class="fa-solid fa-star text-amber-400"></i>
+                                    <span>${Number(order.rating)}/5</span>
+                                </span>
+                                <span>&bull; Ulasan Terkirim</span>
+                            ` : (isOrderCompleted ? `
+                                <span class="text-brand-600 font-semibold"><i class="fa-regular fa-star mr-1"></i>Siap diberi ulasan</span>
                             ` : `
-                                <textarea id="reviewTextarea-${escapeHtml(cleanId)}" rows="2" oninput="updateDraftReviewText('${escapeJs(cleanId)}', this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-200 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none" placeholder="Tulis ulasan Anda...">${escapeHtml(currentReviewText)}</textarea>
-                                <div class="bg-white p-3.5 rounded-xl border border-amber-100 space-y-2.5">
-                                    <div class="flex items-center justify-between flex-wrap gap-2">
-                                        <span class="text-xs font-bold text-gray-700">Bukti Foto Ulasan</span>
-                                        <label class="px-3.5 py-1.5 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold rounded-xl cursor-pointer transition inline-flex items-center space-x-1.5">
-                                            <i class="fa-solid ${isUploadingPhoto ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'}"></i>
-                                            <span>${isUploadingPhoto ? 'Mengunggah...' : 'Pilih Foto'}</span>
-                                            <input type="file" accept="image/*" class="hidden" ${isUploadingPhoto ? 'disabled' : ''} onchange="handleCustomerReviewPhotoUpload(event, '${escapeJs(cleanId)}')">
-                                        </label>
-                                    </div>
-                                    ${currentPhoto ? `
-                                        <div class="flex items-center gap-3 pt-1">
-                                            <img src="${escapeHtml(currentPhoto)}" alt="" onclick="openPhotoLightbox('${escapeJs(currentPhoto)}', 'Bukti Foto #${escapeJs(cleanId)}')" class="w-20 h-20 rounded-xl object-cover border border-gray-200 cursor-pointer">
-                                            <button type="button" onclick="removeDraftReviewPhoto('${escapeJs(cleanId)}')" class="text-red-500 hover:text-red-700 font-semibold text-xs cursor-pointer">Hapus Foto</button>
-                                        </div>
-                                    ` : ''}
-                                </div>
-                                <div class="flex justify-end">
-                                    <button type="button" id="submitReviewBtn-${escapeHtml(cleanId)}" onclick="submitCustomerOrderReview('${escapeJs(cleanId)}')" class="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition flex items-center space-x-2 cursor-pointer">
-                                        <i class="fa-solid fa-paper-plane"></i><span>Kirim Ulasan</span>
-                                    </button>
-                                </div>
-                            `}
+                                <span>${(order.items || []).length} item produk</span>
+                            `)}
                         </div>
-                    `}
+                        <button type="button" onclick="toggleHistoryOrderDetails('${escapeJs(cleanId)}')" class="px-3.5 py-1.5 rounded-xl bg-gray-100 hover:bg-brand-50 text-gray-700 hover:text-brand-600 text-xs font-bold transition inline-flex items-center space-x-1.5 cursor-pointer">
+                            <span>${isExpanded ? 'Sembunyikan' : 'Lihat Selengkapnya'}</span>
+                            <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px]"></i>
+                        </button>
+                    </div>
                 </div>`;
             }).join('');
         }
@@ -3559,6 +3695,7 @@
             const textareaEl = document.getElementById(`reviewTextarea-${orderId}`);
             if (textareaEl) draftReviewTexts[orderId] = textareaEl.value;
             draftReviewRatings[orderId] = stars;
+            expandedHistoryOrders[orderId] = true;
             renderCustomerOrdersHistory();
         }
 
@@ -3572,6 +3709,7 @@
             draftReviewPhotos[orderId] = '';
             draftReviewRawPhotos[orderId] = '';
             delete draftReviewPhotoBase64[orderId];
+            expandedHistoryOrders[orderId] = true;
             renderCustomerOrdersHistory();
         }
 
@@ -3581,6 +3719,7 @@
             const textareaEl = document.getElementById(`reviewTextarea-${orderId}`);
             if (textareaEl) draftReviewTexts[orderId] = textareaEl.value;
             uploadingReviewPhotoIds[orderId] = true;
+            expandedHistoryOrders[orderId] = true;
             renderCustomerOrdersHistory();
             try {
                 const compressed = await compressImageToBase64(file, 960, 0.78);
@@ -3968,7 +4107,8 @@
                     LARGE: Number(document.getElementById('prodPriceLarge').value)
                 },
                 images: { front, side, detail },
-                selectedSize: 'MEDIUM'
+                selectedSize: 'MEDIUM',
+                selectedAngle: 'front'
             };
 
             if (editId) {
@@ -4060,40 +4200,37 @@
                             ${order.customer.note ? `<p class="text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200"><strong>Catatan:</strong> ${escapeHtml(order.customer.note)}</p>` : ''}
                             ${tfUrl ? `
                                 <div class="pt-2.5 mt-2 border-t border-gray-200 flex items-center gap-3">
-                                    <img src="${escapeHtml(tfUrl)}" alt="" onclick="openPhotoLightbox('${escapeJs(tfUrl)}', 'Bukti Transfer #${escapeJs(order.id)}')" class="w-14 h-14 rounded-xl object-cover border border-gray-300 cursor-pointer">
-                                    <button type="button" onclick="openPhotoLightbox('${escapeJs(tfUrl)}', 'Bukti Transfer #${escapeJs(order.id)}')" class="text-indigo-600 hover:underline font-semibold text-xs cursor-pointer">Lihat Bukti Transfer</button>
+                                    <img src="${escapeHtml(tfUrl)}" alt="" onclick="openPhotoLightbox('${escapeJs(tfUrl)}', 'Bukti Transfer #${escapeJs(order.id)}')" class="w-14 h-14 rounded-xl object-cover border border-gray-300 cursor-pointer shadow-2xs">
+                                    <button type="button" onclick="openPhotoLightbox('${escapeJs(tfUrl)}', 'Bukti Transfer #${escapeJs(order.id)}')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+                                        Lihat Bukti Transfer
+                                    </button>
                                 </div>
                             ` : ''}
                         </div>
 
-                        <div class="space-y-2">
+                        <div class="space-y-1.5">
                             ${(order.items || []).map(item => `
-                                <div class="flex justify-between text-xs border-b border-gray-100 pb-1.5">
-                                    <span><b>${escapeHtml(item.name)}</b> (${escapeHtml(item.size)}) &times; ${item.qty}</span>
+                                <div class="flex justify-between text-xs py-1 border-b border-gray-100">
+                                    <span>${escapeHtml(item.name)} <strong>(${escapeHtml(item.size)})</strong> &times; ${item.qty}</span>
                                     <span class="font-semibold">${formatRp(item.price * item.qty)}</span>
                                 </div>
                             `).join('')}
-                            <div class="pt-2 text-xs space-y-1 text-right">
-                                <p class="text-gray-500">Subtotal: ${formatRp(order.subtotal)} | Ongkir: ${formatRp(order.ongkir)}</p>
-                                ${order.discount > 0 ? `<p class="text-emerald-600">Diskon: - ${formatRp(order.discount)}</p>` : ''}
-                                <p class="text-base font-extrabold text-brand-600">Total: ${formatRp(order.total)}</p>
+                            <div class="pt-2 flex justify-between text-sm font-bold text-brand-600">
+                                <span>Total Akhir:</span>
+                                <span>${formatRp(order.total)}</span>
                             </div>
                         </div>
                     </div>
 
-                    ${(ratingVal > 0 || (order.review && order.review.trim() !== '') || revPhotoUrl) ? `
-                        <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    ${(ratingVal > 0 || order.review || revPhotoUrl) ? `
+                        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div class="space-y-1">
-                                <div class="flex items-center space-x-2">
-                                    <div class="flex items-center space-x-0.5">${starsDisplay}</div>
-                                    <span class="text-xs font-extrabold text-amber-700">(${ratingVal}/5)</span>
-                                </div>
-                                ${order.review ? `<p class="text-xs text-gray-700 italic">"${escapeHtml(order.review)}"</p>` : ''}
+                                <div class="flex items-center space-x-1">${starsDisplay}</div>
+                                ${order.review ? `<p class="text-xs text-gray-800 italic">"${escapeHtml(order.review)}"</p>` : ''}
                             </div>
-                            <div class="flex items-center gap-2.5 self-start sm:self-center">
-                                ${revPhotoUrl ? `<img src="${escapeHtml(revPhotoUrl)}" alt="" onclick="openPhotoLightbox('${escapeJs(revPhotoUrl)}', 'Bukti Foto #${escapeJs(order.id)}')" class="w-16 h-16 rounded-xl object-cover border border-amber-300 cursor-pointer">` : ''}
-                                <button type="button" onclick="openAdminEditReviewModal('${escapeJs(order.id)}')" class="px-3 py-1.5 bg-white hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-xl text-xs font-bold cursor-pointer">Edit</button>
-                            </div>
+                            ${revPhotoUrl ? `
+                                <img src="${escapeHtml(revPhotoUrl)}" alt="" onclick="openPhotoLightbox('${escapeJs(revPhotoUrl)}', 'Bukti Foto #${escapeJs(order.id)}')" class="w-16 h-16 rounded-xl object-cover border border-amber-300 cursor-pointer flex-shrink-0">
+                            ` : ''}
                         </div>
                     ` : ''}
                 </div>`;
@@ -4103,55 +4240,55 @@
         function renderAdminTransferProofs() {
             const grid = document.getElementById('adminTransferProofsGrid');
             const badge = document.getElementById('transferProofCountBadge');
-            const ordersWithProof = (storeState.orders || []).filter(o => o.transferProof && o.transferProof.trim() !== '');
-            if (badge) badge.textContent = ordersWithProof.length;
             if (!grid) return;
+
+            const ordersWithProof = (storeState.orders || []).filter(o => o.transferProof && String(o.transferProof).trim() !== '');
+            if (badge) badge.textContent = ordersWithProof.length;
 
             if (ordersWithProof.length === 0) {
                 grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl border border-dashed border-gray-300 p-12 text-center text-sm text-gray-500">Belum ada bukti transfer.</div>`;
                 return;
             }
 
-            grid.innerHTML = ordersWithProof.map(o => {
-                const tfUrl = normalizeDriveImageUrl(o.transferProof);
-                const rawUrl = extractRawDriveFileUrl(o.transferProof);
+            grid.innerHTML = ordersWithProof.map(order => {
+                const tfUrl = normalizeDriveImageUrl(order.transferProof);
+                const rawUrl = extractRawDriveFileUrl(order.transferProof);
                 return `
-                <div class="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden flex flex-col justify-between">
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col justify-between">
                     <div>
-                        <div class="relative h-52 bg-gray-100 overflow-hidden cursor-pointer group" onclick="openPhotoLightbox('${escapeJs(tfUrl)}', 'Bukti Transfer #${escapeJs(o.id)}')">
+                        <div onclick="openPhotoLightbox('${escapeJs(tfUrl)}', 'Bukti Transfer #${escapeJs(order.id)}')" class="relative h-52 bg-gray-900 overflow-hidden cursor-pointer group">
                             <img src="${escapeHtml(tfUrl)}" alt="" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-gray-900/80 text-white">#${escapeHtml(o.id)}</span>
+                            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 text-white font-mono text-xs font-bold">#${escapeHtml(order.id)}</span>
                         </div>
                         <div class="p-4 space-y-2">
                             <div class="flex items-center justify-between">
-                                <h4 class="font-bold text-gray-900 text-sm">${escapeHtml(o.customer.name)}</h4>
-                                <span class="text-xs font-extrabold text-brand-600">${formatRp(o.total)}</span>
+                                <span class="text-xs font-bold text-gray-900">${escapeHtml(order.customer.name)}</span>
+                                <span class="text-sm font-extrabold text-brand-600">${formatRp(order.total)}</span>
                             </div>
-                            <p class="text-xs text-gray-500">${escapeHtml(o.date)} &bull; ${escapeHtml(o.paymentMethod)}</p>
-                            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">${escapeHtml(o.status)}</span>
+                            <p class="text-[11px] text-gray-500">${escapeHtml(order.date)} &bull; ${escapeHtml(order.paymentMethod)}</p>
                         </div>
                     </div>
-                    <div class="px-4 pb-4 pt-2 border-t border-gray-100 flex items-center justify-between gap-2">
-                        <a href="${escapeHtml(rawUrl)}" target="_blank" class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-bold transition">Buka</a>
-                        ${o.status === 'Menunggu Konfirmasi' ? `
-                            <button type="button" onclick="updateOrderStatus('${escapeJs(o.id)}', 'Sedang Diproses')" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer">Proses</button>
-                        ` : ''}
+                    <div class="px-4 pb-4 pt-2 flex items-center gap-2 border-t border-gray-100">
+                        <button type="button" onclick="openPhotoLightbox('${escapeJs(tfUrl)}', 'Bukti Transfer #${escapeJs(order.id)}')" class="flex-1 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-xl text-xs font-bold cursor-pointer">
+                            Perbesar
+                        </button>
+                        <a href="${escapeHtml(rawUrl)}" target="_blank" class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-bold">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
                     </div>
                 </div>`;
             }).join('');
         }
 
         function openAdminEditReviewModal(orderId) {
-            const cleanId = String(orderId).replace(/^#/, '').trim();
-            const order = (storeState.orders || []).find(o => String(o.id).replace(/^#/, '').trim() === cleanId);
+            const order = storeState.orders.find(o => o.id === orderId);
             if (!order) return;
-            document.getElementById('adminEditReviewOrderId').value = cleanId;
-            document.getElementById('adminEditReviewTargetInfo').textContent = `#${cleanId}`;
+            document.getElementById('adminEditReviewOrderId').value = order.id;
+            document.getElementById('adminEditReviewTargetInfo').textContent = `#${order.id} — ${order.customer.name}`;
             document.getElementById('adminEditReviewRating').value = String(Number(order.rating) || 0);
             document.getElementById('adminEditReviewText').value = order.review || '';
-            const rawPhotoUrl = extractRawDriveFileUrl(order.reviewPhoto || '');
-            document.getElementById('adminEditReviewPhotoUrl').value = rawPhotoUrl;
-            previewAdminReviewPhoto(rawPhotoUrl);
+            document.getElementById('adminEditReviewPhotoUrl').value = extractRawDriveFileUrl(order.reviewPhoto || '');
+            previewAdminReviewPhoto(order.reviewPhoto || '');
             document.getElementById('adminEditReviewModal').classList.remove('hidden');
         }
 
@@ -4162,9 +4299,9 @@
         function previewAdminReviewPhoto(url) {
             const box = document.getElementById('adminEditReviewPhotoPreviewBox');
             const img = document.getElementById('adminEditReviewPhotoPreviewImg');
-            const cleanUrl = normalizeDriveImageUrl(url || '');
-            if (cleanUrl) {
-                img.src = cleanUrl;
+            const clean = normalizeDriveImageUrl((url || '').trim());
+            if (clean) {
+                img.src = clean;
                 box.classList.remove('hidden');
             } else {
                 box.classList.add('hidden');
@@ -4179,15 +4316,16 @@
         async function handleAdminReviewPhotoUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
+            const orderId = document.getElementById('adminEditReviewOrderId').value;
             const label = document.getElementById('adminEditReviewUploadLabel');
             if (label) label.textContent = 'Mengunggah...';
             try {
-                const uploadedUrl = await uploadImageToDriveOrFallback(file, 'ulasan_admin', REVIEW_PHOTO_FOLDER_ID);
+                const uploadedUrl = await uploadImageToDriveOrFallback(file, `ulasan_${orderId}`, REVIEW_PHOTO_FOLDER_ID);
                 document.getElementById('adminEditReviewPhotoUrl').value = uploadedUrl;
                 previewAdminReviewPhoto(uploadedUrl);
-                showToast('Foto Ulasan Terunggah!', 'Tersimpan di Database Cloud.');
+                showToast('Foto Terunggah!', '');
             } catch (err) {
-                showToast('Gagal Upload', err.message, true);
+                alert(err.message);
             } finally {
                 if (label) label.textContent = 'Upload';
                 event.target.value = '';
@@ -4199,69 +4337,66 @@
             const orderId = document.getElementById('adminEditReviewOrderId').value;
             const rating = Number(document.getElementById('adminEditReviewRating').value) || 0;
             const review = document.getElementById('adminEditReviewText').value.trim();
-            const rawPhotoUrl = extractRawDriveFileUrl(document.getElementById('adminEditReviewPhotoUrl').value.trim());
-            const displayPhotoUrl = normalizeDriveImageUrl(rawPhotoUrl);
-            const btn = document.getElementById('adminEditReviewSaveBtn');
-            btn.disabled = true;
+            const reviewPhoto = extractRawDriveFileUrl(document.getElementById('adminEditReviewPhotoUrl').value.trim());
 
-            try {
-                const order = (storeState.orders || []).find(o => String(o.id).replace(/^#/, '').trim() === orderId);
-                if (order) {
-                    order.rating = rating;
-                    order.review = review;
-                    order.reviewPhoto = displayPhotoUrl;
-                    saveCustomerOrderToLocalHistory(order);
-                }
-                closeAdminEditReviewModal();
-                renderAdminOrders();
-                renderHomeTestimonialsGallery(true);
-                await syncAdminAction('updateOrderReviewAdmin', {
-                    orderId,
-                    rating,
-                    review,
-                    reviewPhoto: rawPhotoUrl
-                });
-                showToast('Ulasan Diperbarui!', '');
-            } finally {
-                btn.disabled = false;
+            const idx = storeState.orders.findIndex(o => o.id === orderId);
+            if (idx > -1) {
+                storeState.orders[idx].rating = rating;
+                storeState.orders[idx].review = review;
+                storeState.orders[idx].reviewPhoto = normalizeDriveImageUrl(reviewPhoto);
             }
+
+            closeAdminEditReviewModal();
+            saveCachedStoreSnapshot();
+            renderAdminOrders();
+            renderHomeTestimonialsGallery(true);
+            await syncAdminAction('updateOrderReviewByAdmin', {
+                orderId,
+                rating,
+                review,
+                reviewPhoto
+            });
+            showToast('Ulasan Diperbarui!', '');
         }
 
         async function updateOrderStatus(orderId, newStatus) {
-            const order = storeState.orders.find(o => o.id === orderId);
-            if (!order) return;
-            order.status = newStatus;
-            saveCustomerOrderToLocalHistory(order);
+            const idx = storeState.orders.findIndex(o => o.id === orderId);
+            if (idx > -1) storeState.orders[idx].status = newStatus;
+            saveCachedStoreSnapshot();
             renderAdminOrders();
-            renderAdminTransferProofs();
             await syncAdminAction('updateOrderStatus', { orderId, status: newStatus });
-            showToast('Status Diperbarui!', `#${orderId} -> ${newStatus}`);
+            showToast('Status Diperbarui!', '');
         }
 
         async function deleteOrder(orderId) {
-            if (!confirm('Hapus riwayat pesanan ini?')) return;
+            if (!confirm(`Hapus pesanan #${orderId}?`)) return;
             storeState.orders = storeState.orders.filter(o => o.id !== orderId);
+            saveCachedStoreSnapshot();
             renderAdminOrders();
             renderAdminTransferProofs();
             await syncAdminAction('deleteOrder', { orderId });
         }
 
-        function buildWhatsAppMessageFromTemplate(templateText, order) {
-            const itemsListText = (order.items || [])
-                .map(i => `- ${i.name} (${i.size}) x${i.qty} = ${formatRp(i.price * i.qty)}`)
-                .join('\n');
-            return String(templateText || '')
-                .replace(/\{nama\}/gi, order.customer.name || '')
-                .replace(/\{produk\}/gi, itemsListText)
-                .replace(/\{id_pesanan\}/gi, '#' + order.id)
-                .replace(/\{subtotal\}/gi, formatRp(order.subtotal || 0))
-                .replace(/\{ongkir\}/gi, formatRp(order.ongkir || 0))
-                .replace(/\{diskon\}/gi, formatRp(order.discount || 0))
-                .replace(/\{total\}/gi, formatRp(order.total || 0))
-                .replace(/\{status\}/gi, order.status || '')
-                .replace(/\{metode\}/gi, `${order.paymentMethod} (${order.customer.method})`)
-                .replace(/\{alamat\}/gi, order.customer.address || '-')
-                .replace(/\{toko\}/gi, storeState.storeName || '');
+        function compileWaTemplateText(rawMessage, order) {
+            const itemsSummary = (order.items || []).map(i => `${i.name} (${i.size}) x${i.qty}`).join(', ');
+            const tokenMap = {
+                '{nama}': (order.customer && order.customer.name) || '',
+                '{produk}': itemsSummary,
+                '{id_pesanan}': '#' + (order.id || ''),
+                '{subtotal}': formatRp(order.subtotal || 0),
+                '{ongkir}': formatRp(order.ongkir || 0),
+                '{diskon}': formatRp(order.discount || 0),
+                '{total}': formatRp(order.total || 0),
+                '{status}': order.status || '',
+                '{metode}': `${order.paymentMethod || ''} (${(order.customer && order.customer.method) || ''})`,
+                '{alamat}': (order.customer && order.customer.address) || '',
+                '{toko}': storeState.storeName || ''
+            };
+            let result = String(rawMessage || '');
+            Object.keys(tokenMap).forEach(key => {
+                result = result.split(key).join(tokenMap[key]);
+            });
+            return result;
         }
 
         function openSendWaModal(orderId) {
@@ -4273,15 +4408,13 @@
             const selectEl = document.getElementById('sendWaTemplateSelect');
             const templates = storeState.chatTemplates || [];
             if (templates.length === 0) {
-                selectEl.innerHTML = `<option value="">-- Tidak ada template di Database --</option>`;
+                selectEl.innerHTML = `<option value="">-- Belum ada template --</option>`;
                 document.getElementById('sendWaPreviewText').value = '';
             } else {
                 selectEl.innerHTML = templates.map(t => `<option value="${t.id}">${escapeHtml(t.title)}</option>`).join('');
-                const matched = templates.find(t => t.title.toLowerCase().includes(order.status.toLowerCase()));
-                if (matched) selectEl.value = String(matched.id);
-                handleSendWaTemplateChange();
+                document.getElementById('sendWaPreviewText').value = compileWaTemplateText(templates[0].message, order);
             }
-            updateSendWaHref();
+            updateSendWaDirectHref();
             document.getElementById('sendWaModal').classList.remove('hidden');
         }
 
@@ -4289,120 +4422,160 @@
             if (!currentWaOrderTarget) return;
             const tplId = Number(document.getElementById('sendWaTemplateSelect').value);
             const tpl = (storeState.chatTemplates || []).find(t => t.id === tplId);
-            const previewBox = document.getElementById('sendWaPreviewText');
-            previewBox.value = tpl ? buildWhatsAppMessageFromTemplate(tpl.message, currentWaOrderTarget) : '';
-            updateSendWaHref();
+            if (tpl) {
+                document.getElementById('sendWaPreviewText').value = compileWaTemplateText(tpl.message, currentWaOrderTarget);
+            }
+            updateSendWaDirectHref();
         }
 
-        function updateSendWaHref() {
+        function updateSendWaDirectHref() {
             if (!currentWaOrderTarget) return;
-            const rawPhone = String(currentWaOrderTarget.customer.phone || '').replace(/[^0-9]/g, '');
-            const waNumber = rawPhone.startsWith('0') ? '62' + rawPhone.slice(1) : rawPhone;
+            const phone = normalizePhoneID(currentWaOrderTarget.customer.phone);
             const msg = document.getElementById('sendWaPreviewText').value;
-            document.getElementById('sendWaDirectLink').href = `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
+            document.getElementById('sendWaDirectLink').href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
         }
 
-        document.addEventListener('input', (e) => {
-            if (e.target && e.target.id === 'sendWaPreviewText') updateSendWaHref();
-        });
+        document.getElementById('sendWaPreviewText').addEventListener('input', updateSendWaDirectHref);
 
         function closeSendWaModal() {
             document.getElementById('sendWaModal').classList.add('hidden');
             currentWaOrderTarget = null;
         }
 
-        function printReceipt(orderId, explicitOrderObj = null) {
-            const order = explicitOrderObj || storeState.orders.find(o => o.id === orderId) || getMergedPublicOrdersList().find(o => o.id === orderId);
-            if (!order) return;
-            const printArea = document.getElementById('printableReceipt');
-            printArea.innerHTML = `
-                <div class="border-b-2 border-dashed border-gray-400 pb-4 mb-4 text-center">
-                    <h2 class="text-xl font-bold uppercase tracking-wider">${escapeHtml(storeState.storeName)}</h2>
-                    <p class="text-xs text-gray-600 mt-1">${escapeHtml(storeState.storeAddress)}</p>
-                    <p class="text-xs text-gray-600">WA: ${escapeHtml(storeState.storeWhatsapp)}</p>
-                </div>
-                <div class="text-xs space-y-1 border-b border-dashed border-gray-400 pb-3 mb-3">
-                    <div class="flex justify-between"><span>No. Order:</span><span class="font-bold">#${escapeHtml(order.id)}</span></div>
-                    <div class="flex justify-between"><span>Tanggal:</span><span>${escapeHtml(order.date)}</span></div>
-                    <div class="flex justify-between"><span>Pelanggan:</span><span class="font-bold">${escapeHtml(order.customer.name)}</span></div>
-                    <div class="flex justify-between"><span>Metode:</span><span>${escapeHtml(order.customer.method)} (${escapeHtml(order.paymentMethod)})</span></div>
-                    ${order.customer.note ? `<div class="pt-1"><span>Catatan:</span> <i>${escapeHtml(order.customer.note)}</i></div>` : ''}
-                </div>
-                <div class="space-y-2 border-b border-dashed border-gray-400 pb-3 mb-3 text-xs">
-                    ${(order.items || []).map(item => `
-                        <div>
-                            <div class="font-bold">${escapeHtml(item.name)} (${escapeHtml(item.size)})</div>
-                            <div class="flex justify-between text-gray-700">
-                                <span>${item.qty} x ${formatRp(item.price)}</span>
-                                <span>${formatRp(item.price * item.qty)}</span>
-                            </div>
-                        </div>
-                    `).join('')}
-                </div>
-                <div class="text-xs space-y-1 border-b-2 border-dashed border-gray-400 pb-4 mb-4">
-                    <div class="flex justify-between"><span>Subtotal:</span><span>${formatRp(order.subtotal)}</span></div>
-                    <div class="flex justify-between"><span>Ongkos Kirim:</span><span>${formatRp(order.ongkir)}</span></div>
-                    ${order.discount > 0 ? `<div class="flex justify-between"><span>Diskon (${escapeHtml(order.voucherCode)}):</span><span>-${formatRp(order.discount)}</span></div>` : ''}
-                    <div class="flex justify-between text-sm font-bold pt-1"><span>TOTAL BAYAR:</span><span>${formatRp(order.total)}</span></div>
-                </div>
-            `;
-            window.print();
-        }
-
-        function renderAdminPayments() {
-            const pmContainer = document.getElementById('adminPaymentMethodsList');
-            if (pmContainer) {
-                pmContainer.innerHTML = (storeState.paymentMethods || []).map(pm => {
-                    const cat = detectPaymentCategory(pm);
-                    return `
-                    <div class="flex items-start justify-between p-4 bg-gray-50 rounded-xl border border-gray-200 gap-3">
-                        <div class="space-y-1">
-                            <div class="flex items-center space-x-2">
-                                <span class="font-bold text-gray-900 text-sm">${escapeHtml(pm.name)}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">${cat}</span>
-                            </div>
-                            <p class="text-xs text-gray-500">${escapeHtml(pm.instruction || '')}</p>
-                        </div>
-                        <div class="flex items-center space-x-2 flex-shrink-0">
-                            <input type="checkbox" ${pm.active ? 'checked' : ''} onchange="togglePaymentMethodActive(${pm.id}, this.checked)" class="w-4 h-4 accent-brand-500 cursor-pointer">
-                            <button type="button" onclick="openPaymentMethodModal(${pm.id})" class="p-2 bg-blue-50 text-blue-600 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" onclick="deletePaymentMethod(${pm.id})" class="p-2 bg-red-50 text-red-600 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                    </div>`;
-                }).join('');
+        function renderAdminChatTemplates() {
+            const container = document.getElementById('adminChatTemplatesList');
+            const templates = storeState.chatTemplates || [];
+            if (templates.length === 0) {
+                container.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center border border-gray-200 text-sm text-gray-500">Belum ada template chat.</div>`;
+                return;
             }
-
-            const list = document.getElementById('adminBanksList');
-            list.innerHTML = storeState.banks.map(b => `
-                <div class="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-200">
+            container.innerHTML = templates.map(tpl => `
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 flex flex-col justify-between space-y-4">
                     <div>
-                        <span class="font-extrabold text-blue-700 text-sm">${escapeHtml(b.name)}</span>
-                        <p class="font-mono font-bold text-gray-900 text-base">${escapeHtml(b.number)}</p>
-                        <p class="text-xs text-gray-500">${escapeHtml(b.holder)}</p>
-                    </div>
-                    <div class="space-x-2">
-                        <button type="button" onclick="openBankModal(${b.id})" class="p-2 bg-blue-50 text-blue-600 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                        <button type="button" onclick="deleteBank(${b.id})" class="p-2 bg-red-50 text-red-600 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                        <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-100">
+                            <h4 class="font-bold text-gray-900 text-sm">${escapeHtml(tpl.title)}</h4>
+                            <div class="flex items-center space-x-1.5">
+                                <button type="button" onclick="openChatTemplateModal(${tpl.id})" class="p-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" onclick="deleteChatTemplate(${tpl.id})" class="p-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                        <pre class="mt-3 text-xs text-gray-600 whitespace-pre-wrap font-sans bg-gray-50 p-3 rounded-xl border border-gray-100 leading-relaxed">${escapeHtml(tpl.message)}</pre>
                     </div>
                 </div>
             `).join('');
         }
 
+        function openChatTemplateModal(tplId = null) {
+            document.getElementById('chatTemplateModalTitle').textContent = tplId ? 'Edit Template Chat' : 'Tambah Template Chat';
+            if (tplId) {
+                const tpl = storeState.chatTemplates.find(t => t.id === tplId);
+                document.getElementById('editChatTemplateId').value = tpl.id;
+                document.getElementById('chatTemplateTitleInput').value = tpl.title;
+                document.getElementById('chatTemplateMessageInput').value = tpl.message;
+            } else {
+                document.getElementById('editChatTemplateId').value = '';
+                document.getElementById('chatTemplateTitleInput').value = '';
+                document.getElementById('chatTemplateMessageInput').value = '';
+            }
+            document.getElementById('chatTemplateModal').classList.remove('hidden');
+        }
+
+        function closeChatTemplateModal() {
+            document.getElementById('chatTemplateModal').classList.add('hidden');
+        }
+
+        async function saveChatTemplateForm(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editChatTemplateId').value;
+            const tplObj = {
+                id: editId ? Number(editId) : Date.now(),
+                title: document.getElementById('chatTemplateTitleInput').value.trim(),
+                message: document.getElementById('chatTemplateMessageInput').value.trim()
+            };
+            if (editId) {
+                const idx = storeState.chatTemplates.findIndex(t => t.id === Number(editId));
+                if (idx > -1) storeState.chatTemplates[idx] = tplObj;
+            } else {
+                storeState.chatTemplates.push(tplObj);
+            }
+            closeChatTemplateModal();
+            renderAdminChatTemplates();
+            await syncAdminAction('saveChatTemplates', { chatTemplates: storeState.chatTemplates });
+            showToast('Template Chat Tersimpan!', '');
+        }
+
+        async function deleteChatTemplate(tplId) {
+            if (!confirm('Hapus template chat ini?')) return;
+            storeState.chatTemplates = storeState.chatTemplates.filter(t => t.id !== tplId);
+            renderAdminChatTemplates();
+            await syncAdminAction('saveChatTemplates', { chatTemplates: storeState.chatTemplates });
+        }
+
+        function renderAdminPayments() {
+            const pmContainer = document.getElementById('adminPaymentMethodsList');
+            const methods = storeState.paymentMethods || [];
+            if (methods.length === 0) {
+                pmContainer.innerHTML = `<div class="p-4 text-center text-xs text-gray-500 bg-gray-50 rounded-xl">Belum ada metode pembayaran.</div>`;
+            } else {
+                pmContainer.innerHTML = methods.map(pm => {
+                    const cat = detectPaymentCategory(pm);
+                    const badgeColor = cat === 'Transfer' ? 'bg-blue-100 text-blue-700' : (cat === 'COD' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700');
+                    return `
+                    <div class="p-4 bg-gray-50 rounded-xl border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="flex items-center space-x-2">
+                                <span class="font-bold text-gray-900 text-sm">${escapeHtml(pm.name)}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">${cat}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${pm.active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'}">${pm.active ? 'Aktif' : 'Nonaktif'}</span>
+                            </div>
+                            <p class="text-xs text-gray-500">${escapeHtml(pm.instruction || '')}</p>
+                            ${cat === 'Transfer' && pm.accountNumber ? `<p class="text-[11px] font-mono text-gray-700">${escapeHtml(pm.bankName || '')} &bull; <strong>${escapeHtml(pm.accountNumber)}</strong> (${escapeHtml(pm.accountHolder || '')})</p>` : ''}
+                        </div>
+                        <div class="flex items-center space-x-2 self-end sm:self-center">
+                            <button type="button" onclick="togglePaymentMethodStatus(${pm.id})" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${pm.active ? 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100' : 'bg-emerald-500 border-emerald-500 text-white'}">
+                                ${pm.active ? 'Nonaktifkan' : 'Aktifkan'}
+                            </button>
+                            <button type="button" onclick="openPaymentMethodModal(${pm.id})" class="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" onclick="deletePaymentMethod(${pm.id})" class="p-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            const bankList = document.getElementById('adminBanksList');
+            if (storeState.banks.length === 0) {
+                bankList.innerHTML = `<div class="p-4 text-center text-xs text-gray-500 bg-gray-50 rounded-xl">Belum ada rekening bank.</div>`;
+            } else {
+                bankList.innerHTML = storeState.banks.map(b => `
+                    <div class="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-200">
+                        <div>
+                            <span class="font-bold text-gray-900 text-sm">${escapeHtml(b.name)}</span>
+                            <p class="font-mono text-xs text-brand-600 font-semibold mt-0.5">${escapeHtml(b.number)}</p>
+                            <p class="text-[11px] text-gray-500">${escapeHtml(b.holder)}</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button type="button" onclick="openBankModal(${b.id})" class="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" onclick="deleteBank(${b.id})" class="p-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
         function togglePaymentCategoryFields() {
             const cat = document.getElementById('pmCategoryInput').value;
-            const fields = document.getElementById('pmTransferOnlyFields');
-            if (cat === 'Transfer') fields.classList.remove('hidden');
-            else fields.classList.add('hidden');
+            const transferBox = document.getElementById('pmTransferOnlyFields');
+            if (cat === 'Transfer') transferBox.classList.remove('hidden');
+            else transferBox.classList.add('hidden');
         }
 
         function openPaymentMethodModal(pmId = null) {
-            const modal = document.getElementById('paymentMethodModal');
             document.getElementById('paymentMethodModalTitle').textContent = pmId ? 'Edit Metode Pembayaran' : 'Tambah Metode Pembayaran';
             if (pmId) {
                 const pm = storeState.paymentMethods.find(m => m.id === pmId);
                 document.getElementById('editPaymentMethodId').value = pm.id;
                 document.getElementById('pmCategoryInput').value = detectPaymentCategory(pm);
-                document.getElementById('pmNameInput').value = pm.name || '';
+                document.getElementById('pmNameInput').value = pm.name;
                 document.getElementById('pmInstructionInput').value = pm.instruction || '';
                 document.getElementById('pmBankNameInput').value = pm.bankName || '';
                 document.getElementById('pmAccountHolderInput').value = pm.accountHolder || '';
@@ -4419,7 +4592,7 @@
                 document.getElementById('pmActiveInput').checked = true;
             }
             togglePaymentCategoryFields();
-            modal.classList.remove('hidden');
+            document.getElementById('paymentMethodModal').classList.remove('hidden');
         }
 
         function closePaymentMethodModal() {
@@ -4430,15 +4603,14 @@
             e.preventDefault();
             const editId = document.getElementById('editPaymentMethodId').value;
             const category = document.getElementById('pmCategoryInput').value;
-            const isTransfer = category === 'Transfer';
             const pmData = {
                 id: editId ? Number(editId) : Date.now(),
                 category,
                 name: document.getElementById('pmNameInput').value.trim(),
                 instruction: document.getElementById('pmInstructionInput').value.trim(),
-                bankName: isTransfer ? document.getElementById('pmBankNameInput').value.trim() : '',
-                accountHolder: isTransfer ? document.getElementById('pmAccountHolderInput').value.trim() : '',
-                accountNumber: isTransfer ? document.getElementById('pmAccountNumberInput').value.trim() : '',
+                bankName: category === 'Transfer' ? document.getElementById('pmBankNameInput').value.trim() : '',
+                accountHolder: category === 'Transfer' ? document.getElementById('pmAccountHolderInput').value.trim() : '',
+                accountNumber: category === 'Transfer' ? document.getElementById('pmAccountNumberInput').value.trim() : '',
                 active: document.getElementById('pmActiveInput').checked
             };
             if (editId) {
@@ -4447,47 +4619,47 @@
             } else {
                 storeState.paymentMethods.push(pmData);
             }
-            const codMethod = storeState.paymentMethods.find(m => detectPaymentCategory(m) === 'COD');
-            storeState.codActive = codMethod ? !!codMethod.active : false;
+            storeState.codActive = storeState.paymentMethods.some(m => detectPaymentCategory(m) === 'COD' && m.active);
             closePaymentMethodModal();
             saveCachedStoreSnapshot();
             renderAdminPayments();
             await syncAdminAction('savePayments', {
-                paymentMethods: storeState.paymentMethods,
                 codActive: storeState.codActive,
-                banks: storeState.banks
+                banks: storeState.banks,
+                paymentMethods: storeState.paymentMethods
             });
-            showToast('Metode Pembayaran Disimpan!', '');
+            showToast('Metode Pembayaran Tersimpan!', '');
         }
 
-        async function togglePaymentMethodActive(pmId, isChecked) {
-            const pm = storeState.paymentMethods.find(m => m.id === pmId);
-            if (!pm) return;
-            pm.active = isChecked;
-            if (detectPaymentCategory(pm) === 'COD') storeState.codActive = isChecked;
-            saveCachedStoreSnapshot();
-            renderAdminPayments();
-            await syncAdminAction('savePayments', {
-                paymentMethods: storeState.paymentMethods,
-                codActive: storeState.codActive,
-                banks: storeState.banks
-            });
+        async function togglePaymentMethodStatus(pmId) {
+            const idx = storeState.paymentMethods.findIndex(m => m.id === pmId);
+            if (idx > -1) {
+                storeState.paymentMethods[idx].active = !storeState.paymentMethods[idx].active;
+                storeState.codActive = storeState.paymentMethods.some(m => detectPaymentCategory(m) === 'COD' && m.active);
+                saveCachedStoreSnapshot();
+                renderAdminPayments();
+                await syncAdminAction('savePayments', {
+                    codActive: storeState.codActive,
+                    banks: storeState.banks,
+                    paymentMethods: storeState.paymentMethods
+                });
+            }
         }
 
         async function deletePaymentMethod(pmId) {
             if (!confirm('Hapus metode pembayaran ini?')) return;
             storeState.paymentMethods = storeState.paymentMethods.filter(m => m.id !== pmId);
+            storeState.codActive = storeState.paymentMethods.some(m => detectPaymentCategory(m) === 'COD' && m.active);
             saveCachedStoreSnapshot();
             renderAdminPayments();
             await syncAdminAction('savePayments', {
-                paymentMethods: storeState.paymentMethods,
                 codActive: storeState.codActive,
-                banks: storeState.banks
+                banks: storeState.banks,
+                paymentMethods: storeState.paymentMethods
             });
         }
 
         function openBankModal(bankId = null) {
-            const modal = document.getElementById('bankModal');
             document.getElementById('bankModalTitle').textContent = bankId ? 'Edit Rekening Bank' : 'Tambah Rekening Bank';
             if (bankId) {
                 const b = storeState.banks.find(item => item.id === bankId);
@@ -4501,7 +4673,7 @@
                 document.getElementById('bankNumberInput').value = '';
                 document.getElementById('bankHolderInput').value = '';
             }
-            modal.classList.remove('hidden');
+            document.getElementById('bankModal').classList.remove('hidden');
         }
 
         function closeBankModal() {
@@ -4511,7 +4683,7 @@
         async function saveBankForm(e) {
             e.preventDefault();
             const editId = document.getElementById('editBankId').value;
-            const bankData = {
+            const bankObj = {
                 id: editId ? Number(editId) : Date.now(),
                 name: document.getElementById('bankNameInput').value.trim(),
                 number: document.getElementById('bankNumberInput').value.trim(),
@@ -4519,18 +4691,19 @@
             };
             if (editId) {
                 const idx = storeState.banks.findIndex(b => b.id === Number(editId));
-                if (idx > -1) storeState.banks[idx] = bankData;
+                if (idx > -1) storeState.banks[idx] = bankObj;
             } else {
-                storeState.banks.push(bankData);
+                storeState.banks.push(bankObj);
             }
             closeBankModal();
             saveCachedStoreSnapshot();
             renderAdminPayments();
             await syncAdminAction('savePayments', {
-                paymentMethods: storeState.paymentMethods,
                 codActive: storeState.codActive,
-                banks: storeState.banks
+                banks: storeState.banks,
+                paymentMethods: storeState.paymentMethods
             });
+            showToast('Rekening Bank Tersimpan!', '');
         }
 
         async function deleteBank(bankId) {
@@ -4539,9 +4712,9 @@
             saveCachedStoreSnapshot();
             renderAdminPayments();
             await syncAdminAction('savePayments', {
-                paymentMethods: storeState.paymentMethods,
                 codActive: storeState.codActive,
-                banks: storeState.banks
+                banks: storeState.banks,
+                paymentMethods: storeState.paymentMethods
             });
         }
 
@@ -4551,49 +4724,36 @@
 
         async function saveShippingSettings(e) {
             e.preventDefault();
-            storeState.shippingRate = Number(document.getElementById('adminShippingRateInput').value);
+            storeState.shippingRate = Number(document.getElementById('adminShippingRateInput').value) || 0;
             saveCachedStoreSnapshot();
             renderStoreUI();
-            await syncAdminAction('saveSettings', {
-                settings: {
-                    storeName: storeState.storeName,
-                    storeSlogan: storeState.storeSlogan,
-                    heroTitle: storeState.heroTitle,
-                    heroSubtitle: storeState.heroSubtitle,
-                    storeStatus: storeState.storeStatus,
-                    storeHours: storeState.storeHours,
-                    storeWhatsapp: storeState.storeWhatsapp,
-                    storeAddress: storeState.storeAddress,
-                    storeLogo: extractRawDriveFileUrl(storeState.storeLogo),
-                    shippingRate: storeState.shippingRate
-                }
-            });
-            showToast('Ongkir Diperbarui!', '');
+            await syncAdminAction('saveShipping', { shippingRate: storeState.shippingRate });
+            showToast('Ongkos Kirim Disimpan!', '');
         }
 
         function renderAdminVouchers() {
             const tbody = document.getElementById('adminVoucherTableBody');
-            tbody.innerHTML = storeState.vouchers.map(v => `
+            tbody.innerHTML = storeState.vouchers.map(v => {
+                const sisa = Math.max(0, v.quota - v.used);
+                return `
                 <tr class="hover:bg-gray-50">
-                    <td class="py-4 px-6 font-mono font-extrabold text-brand-600">${escapeHtml(v.code)}</td>
-                    <td class="py-4 px-6 font-semibold">${v.type === 'percent' ? `Diskon ${v.discount}%` : `Potongan ${formatRp(v.discount)}`}</td>
-                    <td class="py-4 px-6 text-gray-600">${formatRp(v.min)}</td>
+                    <td class="py-4 px-6 font-mono font-bold text-brand-600">${escapeHtml(v.code)}</td>
+                    <td class="py-4 px-6 font-semibold">${v.type === 'percent' ? `${v.discount}%` : formatRp(v.discount)}</td>
+                    <td class="py-4 px-6">${formatRp(v.min)}</td>
                     <td class="py-4 px-6">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${v.used >= v.quota ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">
-                            Terpakai: ${v.used} / ${v.quota}
-                        </span>
+                        <span class="font-bold">${v.used} / ${v.quota}</span>
+                        <span class="ml-2 px-2 py-0.5 rounded-full text-[11px] font-bold ${sisa > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">Sisa: ${sisa}</span>
                     </td>
                     <td class="py-4 px-6 text-center space-x-2">
-                        <button type="button" onclick="openVoucherModal('${escapeJs(v.code)}')" class="p-2 bg-blue-50 text-blue-600 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                        <button type="button" onclick="deleteVoucher('${escapeJs(v.code)}')" class="p-2 bg-red-50 text-red-600 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                        <button type="button" onclick="openVoucherModal('${escapeJs(v.code)}')" class="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" onclick="deleteVoucher('${escapeJs(v.code)}')" class="p-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
                     </td>
-                </tr>
-            `).join('');
+                </tr>`;
+            }).join('');
         }
 
         function openVoucherModal(code = null) {
-            const modal = document.getElementById('voucherModal');
-            document.getElementById('voucherModalTitle').textContent = code ? 'Edit Voucher' : 'Buat Voucher Baru';
+            document.getElementById('voucherModalTitle').textContent = code ? 'Edit Voucher' : 'Buat Voucher';
             if (code) {
                 const v = storeState.vouchers.find(item => item.code === code);
                 document.getElementById('editVoucherOrigCode').value = v.code;
@@ -4606,11 +4766,11 @@
                 document.getElementById('editVoucherOrigCode').value = '';
                 document.getElementById('voucherCodeInput').value = '';
                 document.getElementById('voucherTypeInput').value = 'percent';
-                document.getElementById('voucherDiscountInput').value = 0;
+                document.getElementById('voucherDiscountInput').value = '';
                 document.getElementById('voucherMinInput').value = 0;
                 document.getElementById('voucherQuotaInput').value = 1;
             }
-            modal.classList.remove('hidden');
+            document.getElementById('voucherModal').classList.remove('hidden');
         }
 
         function closeVoucherModal() {
@@ -4621,35 +4781,31 @@
             e.preventDefault();
             const origCode = document.getElementById('editVoucherOrigCode').value;
             const newCode = document.getElementById('voucherCodeInput').value.trim().toUpperCase();
-            let usedCount = 0;
-            if (origCode) {
-                const existing = storeState.vouchers.find(v => v.code === origCode);
-                if (existing) usedCount = existing.used;
-            }
-            const vData = {
+            const existing = storeState.vouchers.find(v => v.code === origCode);
+            const voucherObj = {
                 code: newCode,
                 type: document.getElementById('voucherTypeInput').value,
                 discount: Number(document.getElementById('voucherDiscountInput').value),
                 min: Number(document.getElementById('voucherMinInput').value),
                 quota: Number(document.getElementById('voucherQuotaInput').value),
-                used: usedCount
+                used: existing ? existing.used : 0
             };
             if (origCode) {
                 const idx = storeState.vouchers.findIndex(v => v.code === origCode);
-                if (idx > -1) storeState.vouchers[idx] = vData;
+                if (idx > -1) storeState.vouchers[idx] = voucherObj;
             } else {
-                storeState.vouchers.push(vData);
+                storeState.vouchers.push(voucherObj);
             }
             closeVoucherModal();
             saveCachedStoreSnapshot();
             renderAdminVouchers();
             renderStoreUI();
             await syncAdminAction('saveVouchers', { vouchers: storeState.vouchers });
-            showToast('Voucher Tersimpan!', '');
+            showToast('Voucher Disimpan!', '');
         }
 
         async function deleteVoucher(code) {
-            if (!confirm('Hapus voucher ini?')) return;
+            if (!confirm(`Hapus voucher ${code}?`)) return;
             storeState.vouchers = storeState.vouchers.filter(v => v.code !== code);
             saveCachedStoreSnapshot();
             renderAdminVouchers();
@@ -4657,77 +4813,42 @@
             await syncAdminAction('saveVouchers', { vouchers: storeState.vouchers });
         }
 
-        function renderAdminChatTemplates() {
-            const container = document.getElementById('adminChatTemplatesList');
-            const templates = storeState.chatTemplates || [];
-            if (templates.length === 0) {
-                container.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center border border-gray-200 text-gray-500 text-sm">Belum ada template chat.</div>`;
-                return;
-            }
-            container.innerHTML = templates.map(tpl => `
-                <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 flex flex-col justify-between space-y-4">
-                    <div>
-                        <div class="flex items-center justify-between mb-2">
-                            <h4 class="font-bold text-gray-900 text-sm flex items-center space-x-2">
-                                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs"><i class="fa-brands fa-whatsapp"></i></span>
-                                <span>${escapeHtml(tpl.title)}</span>
-                            </h4>
-                            <div class="space-x-1">
-                                <button type="button" onclick="openChatTemplateModal(${tpl.id})" class="p-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-pen"></i></button>
-                                <button type="button" onclick="deleteChatTemplate(${tpl.id})" class="p-1.5 bg-red-50 text-red-600 rounded-lg text-xs cursor-pointer"><i class="fa-solid fa-trash"></i></button>
-                            </div>
-                        </div>
-                        <pre class="whitespace-pre-wrap font-sans text-xs text-gray-600 bg-gray-50 p-3 rounded-xl border border-gray-100 leading-relaxed">${escapeHtml(tpl.message)}</pre>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function openChatTemplateModal(tplId = null) {
-            const modal = document.getElementById('chatTemplateModal');
-            document.getElementById('chatTemplateModalTitle').textContent = tplId ? 'Edit Template Chat' : 'Tambah Template Chat';
-            if (tplId) {
-                const tpl = (storeState.chatTemplates || []).find(t => t.id === tplId);
-                document.getElementById('editChatTemplateId').value = tpl.id;
-                document.getElementById('chatTemplateTitleInput').value = tpl.title;
-                document.getElementById('chatTemplateMessageInput').value = tpl.message;
+        function updateSettingsLogoPreview(url) {
+            const box = document.getElementById('settingsLogoPreview');
+            if (!box) return;
+            const cleanUrl = normalizeDriveImageUrl((url || '').trim());
+            if (cleanUrl) {
+                box.innerHTML = `<img src="${escapeHtml(cleanUrl)}" alt="" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<i class=\\'fa-solid fa-store\\'></i>'">`;
             } else {
-                document.getElementById('editChatTemplateId').value = '';
-                document.getElementById('chatTemplateTitleInput').value = '';
-                document.getElementById('chatTemplateMessageInput').value = '';
+                box.innerHTML = `<i class="fa-solid fa-store"></i>`;
             }
-            modal.classList.remove('hidden');
         }
 
-        function closeChatTemplateModal() {
-            document.getElementById('chatTemplateModal').classList.add('hidden');
+        function previewStoreLogoFromUrl(val) {
+            updateSettingsLogoPreview(val);
         }
 
-        async function saveChatTemplateForm(e) {
-            e.preventDefault();
-            const editId = document.getElementById('editChatTemplateId').value;
-            const tplData = {
-                id: editId ? Number(editId) : Date.now(),
-                title: document.getElementById('chatTemplateTitleInput').value.trim(),
-                message: document.getElementById('chatTemplateMessageInput').value.trim()
-            };
-            if (editId) {
-                const idx = storeState.chatTemplates.findIndex(t => t.id === Number(editId));
-                if (idx > -1) storeState.chatTemplates[idx] = tplData;
-            } else {
-                storeState.chatTemplates.push(tplData);
+        function clearStoreLogo() {
+            document.getElementById('adminStoreLogoInput').value = '';
+            updateSettingsLogoPreview('');
+        }
+
+        async function handleStoreLogoFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const label = document.getElementById('uploadLogoBtnLabel');
+            if (label) label.textContent = 'Mengunggah...';
+            try {
+                const uploadedUrl = await uploadImageToDriveOrFallback(file, 'banner_logo_toko', STORE_LOGO_FOLDER_ID);
+                document.getElementById('adminStoreLogoInput').value = uploadedUrl;
+                updateSettingsLogoPreview(uploadedUrl);
+                showToast('Banner / Logo Terunggah!', '');
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                if (label) label.textContent = 'Upload Banner / Logo';
+                event.target.value = '';
             }
-            closeChatTemplateModal();
-            renderAdminChatTemplates();
-            await syncAdminAction('saveChatTemplates', { chatTemplates: storeState.chatTemplates });
-            showToast('Template Tersimpan!', '');
-        }
-
-        async function deleteChatTemplate(tplId) {
-            if (!confirm('Hapus template chat ini?')) return;
-            storeState.chatTemplates = storeState.chatTemplates.filter(t => t.id !== tplId);
-            renderAdminChatTemplates();
-            await syncAdminAction('saveChatTemplates', { chatTemplates: storeState.chatTemplates });
         }
 
         function renderAdminSettings() {
@@ -4739,42 +4860,8 @@
             document.getElementById('adminStoreAddressInput').value = storeState.storeAddress || '';
             const rawLogo = extractRawDriveFileUrl(storeState.storeLogo || '');
             document.getElementById('adminStoreLogoInput').value = rawLogo;
-            previewStoreLogoFromUrl(rawLogo);
+            updateSettingsLogoPreview(rawLogo);
             updateLocalCacheSizeDisplay();
-        }
-
-        function previewStoreLogoFromUrl(url) {
-            const box = document.getElementById('settingsLogoPreview');
-            if (!box) return;
-            const clean = normalizeDriveImageUrl((url || '').trim());
-            if (clean) {
-                box.innerHTML = `<img src="${escapeHtml(clean)}" alt="" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<i class=\\'fa-solid fa-store\\'></i>'">`;
-            } else {
-                box.innerHTML = `<i class="fa-solid fa-store"></i>`;
-            }
-        }
-
-        async function handleStoreLogoFileUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const btnLabel = document.getElementById('uploadLogoBtnLabel');
-            if (btnLabel) btnLabel.textContent = 'Mengunggah...';
-            try {
-                const uploadedUrl = await uploadImageToDriveOrFallback(file, 'banner_toko', STORE_LOGO_FOLDER_ID);
-                document.getElementById('adminStoreLogoInput').value = uploadedUrl;
-                previewStoreLogoFromUrl(uploadedUrl);
-                showToast('Banner / Logo Terunggah!', '');
-            } catch (err) {
-                alert(err.message);
-            } finally {
-                if (btnLabel) btnLabel.textContent = 'Upload Banner / Logo';
-                event.target.value = '';
-            }
-        }
-
-        function clearStoreLogo() {
-            document.getElementById('adminStoreLogoInput').value = '';
-            previewStoreLogoFromUrl('');
         }
 
         async function saveStoreSettings(e) {
@@ -4785,46 +4872,99 @@
             storeState.storeHours = document.getElementById('adminStoreHoursInput').value.trim();
             storeState.storeWhatsapp = document.getElementById('adminStoreWhatsappInput').value.trim();
             storeState.storeAddress = document.getElementById('adminStoreAddressInput').value.trim();
-            const rawLogo = extractRawDriveFileUrl(document.getElementById('adminStoreLogoInput').value.trim());
-            storeState.storeLogo = normalizeDriveImageUrl(rawLogo);
+            const rawLogoUrl = extractRawDriveFileUrl(document.getElementById('adminStoreLogoInput').value.trim());
+            storeState.storeLogo = normalizeDriveImageUrl(rawLogoUrl);
+            storeState.driveFolderId = STORE_LOGO_FOLDER_ID;
+            storeState.storeLogoFolderId = STORE_LOGO_FOLDER_ID;
+
             saveCachedStoreSnapshot();
             renderStoreUI();
             await syncAdminAction('saveSettings', {
-                settings: {
-                    storeName: storeState.storeName,
-                    storeSlogan: storeState.storeSlogan,
-                    heroTitle: storeState.heroTitle,
-                    heroSubtitle: storeState.heroSubtitle,
-                    storeStatus: storeState.storeStatus,
-                    storeHours: storeState.storeHours,
-                    storeWhatsapp: storeState.storeWhatsapp,
-                    storeAddress: storeState.storeAddress,
-                    storeLogo: rawLogo,
-                    shippingRate: storeState.shippingRate
-                }
+                storeName: storeState.storeName,
+                storeStatus: storeState.storeStatus,
+                storeSlogan: storeState.storeSlogan,
+                storeHours: storeState.storeHours,
+                storeWhatsapp: storeState.storeWhatsapp,
+                storeAddress: storeState.storeAddress,
+                storeLogo: rawLogoUrl,
+                driveFolderId: STORE_LOGO_FOLDER_ID,
+                storeLogoFolderId: STORE_LOGO_FOLDER_ID
             });
-            showToast('Pengaturan Toko Tersimpan!', '');
+            showToast('Profil Toko Disimpan!', '');
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        function printReceipt(orderId, fallbackOrder = null) {
+            const order = storeState.orders.find(o => o.id === orderId) || fallbackOrder;
+            if (!order) return;
+            const receiptDiv = document.getElementById('printableReceipt');
+            receiptDiv.innerHTML = `
+                <div style="font-family: monospace; max-width: 340px; margin: 0 auto; padding: 16px; border: 1px dashed #333;">
+                    <div style="text-align: center; border-bottom: 1px dashed #333; padding-bottom: 10px; margin-bottom: 10px;">
+                        <h2 style="margin: 0; font-size: 18px;">${escapeHtml(storeState.storeName)}</h2>
+                        <p style="margin: 4px 0 0; font-size: 11px;">${escapeHtml(storeState.storeAddress)}</p>
+                        <p style="margin: 2px 0 0; font-size: 11px;">${escapeHtml(storeState.storeWhatsapp)}</p>
+                    </div>
+                    <div style="font-size: 11px; margin-bottom: 10px;">
+                        <div><strong>Order ID:</strong> #${escapeHtml(order.id)}</div>
+                        <div><strong>Tanggal:</strong> ${escapeHtml(order.date)}</div>
+                        <div><strong>Pelanggan:</strong> ${escapeHtml(order.customer.name)} (${escapeHtml(order.customer.phone)})</div>
+                        <div><strong>Metode:</strong> ${escapeHtml(order.customer.method)} - ${escapeHtml(order.paymentMethod)}</div>
+                        <div><strong>Alamat:</strong> ${escapeHtml(order.customer.address)}</div>
+                    </div>
+                    <div style="border-top: 1px dashed #333; border-bottom: 1px dashed #333; padding: 8px 0; margin-bottom: 10px; font-size: 11px;">
+                        ${(order.items || []).map(item => `
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                                <span>${escapeHtml(item.name)} (${escapeHtml(item.size)}) x${item.qty}</span>
+                                <span>${formatRp(item.price * item.qty)}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div style="font-size: 12px; space-y: 4px;">
+                        <div style="display: flex; justify-content: space-between;"><span>Subtotal:</span><span>${formatRp(order.subtotal)}</span></div>
+                        <div style="display: flex; justify-content: space-between;"><span>Ongkir:</span><span>${formatRp(order.ongkir)}</span></div>
+                        ${order.discount > 0 ? `<div style="display: flex; justify-content: space-between;"><span>Diskon:</span><span>-${formatRp(order.discount)}</span></div>` : ''}
+                        <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 14px; border-top: 1px solid #333; padding-top: 6px; margin-top: 6px;">
+                            <span>TOTAL:</span><span>${formatRp(order.total)}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            window.print();
+        }
+
+        function initApp() {
             const savedToken = getAdminToken();
             const savedUser = localStorage.getItem(ADMIN_USER_STORAGE_KEY);
-            if (savedToken) {
+            if (savedToken && savedUser) {
                 isAdminLoggedIn = true;
-                currentAdminUser = savedUser || '';
+                currentAdminUser = savedUser;
                 updateAdminHeaderUI();
             }
 
-            // 1. Muat cache lokal secara instan (0ms tanpa tunggu jaringan)
+            // 1. Muat snapshot terakhir secara instan (0ms tanpa delay)
             loadCachedStoreSnapshot();
+            syncLocalOrdersWithCloud();
+
+            // 2. Render langsung beranda pelanggan (katalog, voucher, dan ulasan terverifikasi)
             renderStoreUI();
             renderHistoryBadge();
             renderHomeTestimonialsGallery();
 
-            // 2. Sinkronisasi cepat di latar belakang tanpa menghilangkan tampilan beranda
-            pollCloudStateSmart(true);
-            startLiveSyncLoop();
-        });
+            // 3. Sinkronkan data terbaru di latar belakang tanpa mengedipkan tampilan
+            if (isGasConfigured()) {
+                setLiveSyncBadgeState('connected');
+                pollCloudStateSmart(true);
+                startLiveSyncLoop();
+            }
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    pollCloudStateSmart(false);
+                }
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
     </script>
 </body>
 </html>
